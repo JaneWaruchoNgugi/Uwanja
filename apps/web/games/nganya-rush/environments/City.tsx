@@ -76,9 +76,9 @@ export function City() {
           const d = 14 + rng() * 14;
           const gap = 4 + rng() * 10;
           const nearRoad = row === 0;
-          const h = nearRoad ? 10 + rng() * 26 : 20 + rng() * (row === 1 ? 50 : 90);
+          const h = nearRoad ? 8 + rng() * 16 : 20 + rng() * (row === 1 ? 50 : 90);
           // The right side leaves room for the old highway's flyover.
-          const x = side * (26 + (side > 0 ? 20 : 0) + row * 38 + rng() * 8 + w / 2);
+          const x = side * (42 + (side > 0 ? 10 : 0) + row * 38 + rng() * 8 + w / 2);
           out.push({ x, z: z - d / 2, w, d, h });
           z -= d + gap;
         }

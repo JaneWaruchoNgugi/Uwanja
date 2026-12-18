@@ -7,7 +7,8 @@ import { useRuntime } from "../context";
 import { DECK_HALF_WIDTH, glowTexture, hazardTexture, roadTexture } from "./textures";
 
 export const ROAD_START = 60;
-export const GROUND_Y = -14;
+/** The city floor sits just below the road: the expressway runs at street level here. */
+export const GROUND_Y = -0.4;
 const BARRIER_X = 9.8;
 
 /** Road extent in world Z for a stage of `length` metres. */
@@ -18,7 +19,7 @@ export function roadSpan(length: number) {
 
 /**
  * The elevated expressway: wet textured deck, yellow-and-black jersey barriers with amber
- * reflectors, concrete piers down to the city, streetlights with light pools.
+ * reflectors and streetlights with light pools, at street level.
  * Physics: one road slab and two barrier walls, all fixed.
  */
 export function Highway() {
@@ -35,8 +36,6 @@ export function Highway() {
 
   const lampSpacing = 36;
   const lamps = Math.ceil(span.len / lampSpacing);
-  const pierSpacing = 42;
-  const piers = Math.ceil(span.len / pierSpacing);
 
   return (
     <group>
@@ -83,44 +82,21 @@ export function Highway() {
         </mesh>
       ))}
 
-      <Piers count={piers} spacing={pierSpacing} start={span.start} />
       <StreetLights count={lamps} spacing={lampSpacing} start={span.start} glow={glow} />
 
       {/* City floor far below the deck. */}
       <mesh rotation-x={-Math.PI / 2} position={[0, GROUND_Y, span.mid]}>
         <planeGeometry args={[1400, span.len + 1400]} />
-        <meshStandardMaterial color="#0d0c14" roughness={1} />
+        <meshStandardMaterial color="#2a2630" roughness={0.95} />
       </mesh>
+      {/* Grass verges with the trees, between the road and the buildings. */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} rotation-x={-Math.PI / 2} position={[s * 22, GROUND_Y + 0.02, span.mid]}>
+          <planeGeometry args={[18, span.len]} />
+          <meshStandardMaterial color="#2e5a34" roughness={1} />
+        </mesh>
+      ))}
     </group>
-  );
-}
-
-function Piers({ count, spacing, start }: { count: number; spacing: number; start: number }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const cap = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    const m = new THREE.Matrix4();
-    for (let i = 0; i < count; i++) {
-      const z = start - i * spacing;
-      m.makeScale(2.2, -GROUND_Y - 1.7, 2.2).setPosition(0, (GROUND_Y - 1.7) / 2, z);
-      ref.current!.setMatrixAt(i, m);
-      m.makeScale(DECK_HALF_WIDTH * 1.5, 1.2, 2.6).setPosition(0, -2.3, z);
-      cap.current!.setMatrixAt(i, m);
-    }
-    ref.current!.instanceMatrix.needsUpdate = true;
-    cap.current!.instanceMatrix.needsUpdate = true;
-  }, [count, spacing, start]);
-  return (
-    <>
-      <instancedMesh ref={ref} args={[undefined, undefined, count]} frustumCulled={false}>
-        <cylinderGeometry args={[0.5, 0.6, 1, 12]} />
-        <meshStandardMaterial color="#4b4d51" roughness={0.95} />
-      </instancedMesh>
-      <instancedMesh ref={cap} args={[undefined, undefined, count]} frustumCulled={false}>
-        <boxGeometry args={[1, 1, 1]} />
-        <meshStandardMaterial color="#45474b" roughness={0.95} />
-      </instancedMesh>
-    </>
   );
 }
 

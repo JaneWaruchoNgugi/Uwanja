@@ -6,7 +6,7 @@ import { CuboidCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody }
 import { createRng, laneX } from "@uwanja/game-sdk";
 import { CATALOG } from "@uwanja/economy";
 import { useRuntime } from "../context";
-import { Matatu, MATATU } from "../vehicles/Matatu";
+import { Matatu, matatuDims } from "../vehicles/Matatu";
 
 type Kind = "saloon" | "pickup" | "bus" | "lorry" | "matatu";
 const SIZES: Record<Kind, [number, number, number]> = {
@@ -14,7 +14,7 @@ const SIZES: Record<Kind, [number, number, number]> = {
   pickup: [2.0, 1.8, 5.2],
   bus: [2.55, 3.1, 11],
   lorry: [2.5, 3.2, 8.5],
-  matatu: [MATATU.width, MATATU.height, MATATU.length],
+  matatu: [2.1, 2.2, 5.15],
 };
 const PAINT = ["#c9ccd1", "#1f2a44", "#8a1c1c", "#f2f2f2", "#2d5a3a", "#3a3a3a", "#d9a21b", "#4a6fa5"];
 const LANE_SPEED: [number, number][] = [
@@ -110,9 +110,12 @@ export function Traffic() {
           position={[laneX(c.lane), 0, -c.d]}
           userData={{ kind: "traffic" }}
         >
-          <CuboidCollider args={[SIZES[c.kind][0] / 2, SIZES[c.kind][1] / 2, SIZES[c.kind][2] / 2]} position={[0, SIZES[c.kind][1] / 2 + (c.kind === "matatu" ? 0.08 : 0.3), 0]} />
+          {(() => {
+            const [w, h, l] = c.kind === "matatu" ? Object.values(matatuDims(liveryFor(i))) as [number, number, number] : SIZES[c.kind];
+            return <CuboidCollider args={[w / 2, h / 2, l / 2]} position={[0, h / 2 + (c.kind === "matatu" ? 0.08 : 0.3), 0]} />;
+          })()}
           {c.kind === "matatu" ? (
-            <Matatu livery={CATALOG[(i + 1) % CATALOG.length]!.itemId} seed={i + 1} underglow={rt.quality.preset !== "low"} />
+            <Matatu livery={liveryFor(i)} seed={i + 1} underglow={rt.quality.preset !== "low"} />
           ) : (
             <Vehicle kind={c.kind} paint={PAINT[(i * 3) % PAINT.length]!} castShadow={rt.quality.shadows} />
           )}
@@ -120,6 +123,11 @@ export function Traffic() {
       ))}
     </>
   );
+}
+
+/** Traffic nganyas cycle through every catalogue livery, buses included. */
+function liveryFor(i: number) {
+  return CATALOG[(i + 1) % CATALOG.length]!.itemId;
 }
 
 const shared = (() => {

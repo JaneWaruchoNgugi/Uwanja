@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { createRng } from "@uwanja/game-sdk";
 import { windowMaterial } from "./City";
+import { NairobiSkyline } from "./NairobiSkyline";
 import { glowTexture } from "./textures";
 
 const SKY_V = /* glsl */ `
@@ -149,25 +150,12 @@ function Skyline() {
       <instancedMesh ref={ref} args={[undefined, mat, towers.length]} frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]} />
       </instancedMesh>
-      {/* Landmark: a round tower with a flared saucer top. */}
-      <group position={[70, GROUND_LEVEL, -560]}>
-        <mesh position={[0, 75, 0]} material={mat}>
-          <cylinderGeometry args={[14, 16, 150, 24]} />
-        </mesh>
-        <mesh position={[0, 156, 0]}>
-          <cylinderGeometry args={[30, 12, 12, 32]} />
-          <meshStandardMaterial color="#4a3a60" emissive="#ff8a4a" emissiveIntensity={0.5} fog={false} />
-        </mesh>
-        <mesh position={[0, 163, 0]}>
-          <cylinderGeometry args={[2, 2, 14, 8]} />
-          <meshStandardMaterial color="#20203a" emissive="#ff2a40" emissiveIntensity={2} toneMapped={false} fog={false} />
-        </mesh>
-      </group>
+      <NairobiSkyline ground={GROUND_LEVEL} />
     </>
   );
 }
 
-const GROUND_LEVEL = -14;
+const GROUND_LEVEL = -1;
 
 function Hills() {
   const geo = useMemo(() => {

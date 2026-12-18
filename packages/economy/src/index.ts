@@ -15,7 +15,35 @@ export interface LiveryStyle {
   pattern: "stripes" | "graffiti" | "shuka" | "waves" | "kitenge" | "gold";
   /** Name painted on the side, matatu style. */
   sideText: string;
+  /** 14-seat van or 33-seat nganya bus. Defaults to van. */
+  body?: "van" | "bus";
+  /** Wrap art over the paint: painted faces, sticker bombing or cartoon characters. */
+  mural?: "none" | "portraits" | "stickers" | "cartoons";
+  /** Spoiler, side skirts and a deeper bumper. */
+  bodyKit?: boolean;
+  rims?: "steel" | "chrome";
+  whitewalls?: boolean;
+  /** Roof speaker stack. */
+  sound?: boolean;
+  /** LED light bars across the roof. */
+  lightBars?: boolean;
+  /** LED visor with emoji faces along the top of the windscreen. */
+  emojiVisor?: boolean;
+  /** Second line painted on the side, a slogan or route. */
+  tagline?: string;
 }
+
+/**
+ * How much a matatu gets at each rarity:
+ * standard = everyday matatus, rare = special paint and body designs,
+ * epic = unique wraps, rims and sound systems, legendary = exclusive and highly detailed.
+ */
+export const RARITY_INFO = {
+  standard: "Everyday matatus.",
+  rare: "Special paint and body designs.",
+  epic: "Unique wraps, rims and sound systems.",
+  legendary: "Exclusive, highly detailed matatus.",
+} as const;
 
 export interface CatalogItem {
   itemId: string;
@@ -43,6 +71,10 @@ export const CATALOG: CatalogItem[] = [
       glow: "#2bff88",
       pattern: "stripes",
       sideText: "NGANYA",
+      body: "van",
+      mural: "none",
+      rims: "steel",
+      tagline: "Route 33 · Embakasi",
     },
   },
   {
@@ -58,6 +90,11 @@ export const CATALOG: CatalogItem[] = [
       glow: "#b26bff",
       pattern: "graffiti",
       sideText: "NIGHT RIDER",
+      body: "van",
+      mural: "none",
+      bodyKit: true,
+      rims: "steel",
+      tagline: "Rongai · Late route",
     },
   },
   {
@@ -73,6 +110,11 @@ export const CATALOG: CatalogItem[] = [
       glow: "#ff9a3c",
       pattern: "waves",
       sideText: "SAFARI",
+      body: "van",
+      mural: "none",
+      bodyKit: true,
+      rims: "steel",
+      tagline: "Mai Mahiu · Naivasha",
     },
   },
   {
@@ -88,6 +130,13 @@ export const CATALOG: CatalogItem[] = [
       glow: "#ff3d57",
       pattern: "shuka",
       sideText: "MORAN",
+      body: "van",
+      mural: "stickers",
+      bodyKit: true,
+      rims: "chrome",
+      whitewalls: true,
+      sound: true,
+      tagline: "Shuka gang",
     },
   },
   {
@@ -103,6 +152,13 @@ export const CATALOG: CatalogItem[] = [
       glow: "#3cf0d0",
       pattern: "kitenge",
       sideText: "KITENGE",
+      body: "van",
+      mural: "none",
+      bodyKit: true,
+      rims: "chrome",
+      whitewalls: true,
+      sound: true,
+      tagline: "Mombasa Road",
     },
   },
   {
@@ -118,6 +174,59 @@ export const CATALOG: CatalogItem[] = [
       glow: "#f5b841",
       pattern: "gold",
       sideText: "KIBO",
+      body: "bus",
+      mural: "portraits",
+      bodyKit: true,
+      rims: "chrome",
+      sound: true,
+      lightBars: true,
+      emojiVisor: true,
+      tagline: "Kings of the CBD",
+    },
+  },
+  {
+    itemId: "livery-mtaa-mural",
+    category: "liveries",
+    name: "Mtaa Mural",
+    description: "Electric teal wrap with hand-painted faces from the hood, a sticker-bombed rear window and whitewall chrome.",
+    price: { currency: "kiboGems", amount: 90 },
+    rarity: "epic",
+    style: {
+      base: "#14c8d4",
+      accents: ["#ff3d9a", "#1b2a6b", "#ffffff"],
+      glow: "#5ef2ff",
+      pattern: "graffiti",
+      sideText: "MTAA",
+      body: "van",
+      mural: "portraits",
+      bodyKit: true,
+      rims: "chrome",
+      whitewalls: true,
+      sound: true,
+      tagline: "Tru gang · Eastlands",
+    },
+  },
+  {
+    itemId: "livery-purple-reign",
+    category: "liveries",
+    name: "Purple Reign",
+    description: "A 33-seater in candy purple, wall-to-wall cartoon murals, roof light bars and an emoji LED visor. The whole stage turns to look.",
+    price: { currency: "kiboGems", amount: 220 },
+    rarity: "legendary",
+    style: {
+      base: "#8a1fd1",
+      accents: ["#c8ff3a", "#ff6ad5", "#3ad7ff"],
+      glow: "#c86bff",
+      pattern: "graffiti",
+      sideText: "PURPLE REIGN",
+      body: "bus",
+      mural: "cartoons",
+      bodyKit: true,
+      rims: "chrome",
+      sound: true,
+      lightBars: true,
+      emojiVisor: true,
+      tagline: "Umoja · Kencom · Rongai",
     },
   },
 ];
