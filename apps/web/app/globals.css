@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Uwanja design tokens.
+ * Night/Asphalt surfaces; each accent has one job:
+ *   volt  = play, go, Shillings     gold = Kibo Gems, premium
+ *   signal = live, alerts           sky  = info, water (Lamu)
+ */
+@theme {
+  --color-night: #0a0f1a;
+  --color-asphalt: #131a26;
+  --color-raised: #1b2433;
+  --color-line: #273246;
+  --color-ink: #e9eef7;
+  --color-ink-muted: #94a0b6;
+  --color-ink-faint: #5d6880;
+  --color-volt: #3dff8f;
+  --color-volt-bright: #74ffad;
+  --color-gold: #f2b33d;
+  --color-gold-bright: #ffc95e;
+  --color-signal: #ff4d5e;
+  --color-sky: #5ec8ff;
+
+  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--color-night);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "tnum";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-volt) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-volt);
+    outline-offset: 2px;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@utility font-display {
+  font-family: var(--font-display);
+  font-feature-settings: "tnum";
+  letter-spacing: 0.01em;
+}
+
+/* Matatu route board: amber LED dot-matrix look, used once per page at most. */
+@utility route-board {
+  background-color: #07090d;
+  background-image: radial-gradient(circle at center, rgb(255 255 255 / 0.035) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    inset 0 -18px 30px rgb(0 0 0 / 0.5);
+}
+
+@utility led-text {
+  color: var(--color-gold-bright);
+  text-shadow:
+    0 0 6px rgb(242 179 61 / 0.75),
+    0 0 22px rgb(242 179 61 / 0.35);
+}
+
+/* Shuka check band: used as a thin structural rule under the header. */
+@utility shuka-rule {
+  height: 4px;
+  background:
+    repeating-linear-gradient(90deg, var(--color-signal) 0 18px, #1b3a8a 18px 24px, var(--color-signal) 24px 30px, #0a0f1a 30px 34px);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
