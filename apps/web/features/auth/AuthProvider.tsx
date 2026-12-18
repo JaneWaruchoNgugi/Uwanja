@@ -64,8 +64,7 @@ export function authErrorMessage(err: unknown): string {
  */
 export function setupErrorMessage(err: unknown): string {
   if (err instanceof ApiRequestError) {
-    if (err.code === "server_not_configured")
-      return "You're signed in, but the server can't create your profile yet: its Firebase Admin credentials (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) aren't set on this deployment.";
+    if (err.code === "server_not_configured") return `You're signed in, but the server can't create your profile yet. ${err.message}`;
     if (err.code === "rate_limited") return "Too many attempts to set up your profile. Wait a few minutes and try again.";
     return err.message;
   }

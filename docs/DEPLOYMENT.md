@@ -33,7 +33,10 @@
   which overrides the project's Node setting. On Node 20 the server crashes with
   `ERR_REQUIRE_ESM` from `jwks-rsa`/`jose`, because firebase-admin's dependencies are ESM-only.
 - Add every variable from `.env.example` for Production and Preview.
-  `FIREBASE_PRIVATE_KEY` can be pasted with real line breaks or with `\n`.
+  `FIREBASE_PRIVATE_KEY` can be pasted with real line breaks or with `\n`, with or without
+  surrounding quotes. Instead of the three `FIREBASE_*` key values you can set
+  `FIREBASE_SERVICE_ACCOUNT` to the whole downloaded key file. If sign-up says the server
+  can't read a variable, the message names exactly which one is missing.
 - Set `NEXT_PUBLIC_APP_URL` to the deployed origin.
 - The public Firebase values can also be named without `PUBLIC_` (`NEXT_FIREBASE_API_KEY`,
   `NEXT_APP_URL`, and so on). `next.config.ts` maps them at build time. Public values
