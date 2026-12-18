@@ -13,7 +13,8 @@ export function ChaseCamera() {
   const v = useMemo(() => ({ car: new THREE.Vector3(), want: new THREE.Vector3(), look: new THREE.Vector3(), lookNow: new THREE.Vector3(0, 1.5, -20), init: false }), []);
 
   useFrame((_, rawDt) => {
-    const dt = Math.min(rawDt, 0.05);
+    // Allow long frames (slow phones) so the camera keeps up instead of trailing.
+    const dt = Math.min(rawDt, 0.12);
     if (rt.playerObject) rt.playerObject.getWorldPosition(v.car);
     else v.car.set(rt.car.x, 0, rt.car.z);
     const h = rt.car.heading * 0.55;
@@ -31,6 +32,8 @@ export function ChaseCamera() {
     // Never let the camera fall far behind at speed.
     if (camera.position.z - v.car.z > back + 4) camera.position.z = v.car.z + back + 4;
     v.lookNow.lerp(v.look, 1 - Math.exp(-10 * dt));
+    // Same for the aim point: never look back down at the road behind the car.
+    if (v.lookNow.z - v.look.z > 3) v.lookNow.z = v.look.z + 3;
     if (rt.shake > 0.01) {
       const s = rt.shake * 0.35;
       camera.position.x += (Math.random() - 0.5) * s;
