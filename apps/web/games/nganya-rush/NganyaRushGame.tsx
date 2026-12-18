@@ -39,7 +39,7 @@ export default function NganyaRushGame() {
 
 function NganyaRun({ onRestart }: { onRestart: () => void }) {
   const router = useRouter();
-  const { user, profile, inventory } = useAuth();
+  const { user, profile, inventory, wallet } = useAuth();
   const [stage, setStage] = useState<Stage>({ kind: "loading", message: "Starting your run…" });
   const [rt, setRt] = useState<NganyaRuntime | null>(null);
   const [paused, setPaused] = useState(false);
@@ -209,7 +209,7 @@ function NganyaRun({ onRestart }: { onRestart: () => void }) {
       {rt && <NganyaScene rt={rt} quality={QUALITY[preset]} paused={paused || stage.kind === "results"} player={player} onCountdownDone={onCountdownDone} />}
       {rt && stage.kind === "playing" && (
         <>
-          <Hud rt={rt} muted={muted} onPause={pause} onToggleMute={toggleMute} touch={touch} />
+          <Hud rt={rt} muted={muted} onPause={pause} onToggleMute={toggleMute} touch={touch} wallet={wallet ? { shillings: wallet.shillings, kiboGems: wallet.kiboGems } : null} />
           {touch && !paused && <TouchControls rt={rt} />}
         </>
       )}
@@ -258,12 +258,12 @@ function StartCard({ onStart, touch }: { onStart: () => void; touch: boolean }) 
         <h1 className="font-display text-5xl leading-none font-bold italic">Nganya Rush</h1>
         <ul className="mt-4 space-y-1.5 text-sm text-ink-muted">
           <li>Grab Shilling coins and weave through traffic.</li>
-          <li>Stop slowly in the yellow bay on the left lane to pick up passengers.</li>
+          <li>Stop slowly in the yellow bay on the left lane: abiria walk over and board, and riders for that stage step off.</li>
           <li>Hoot on the beat as you approach each purple gate for combo.</li>
-          <li>Hold drift through the orange zones.</li>
+          <li>Hold drift through the orange zones. Drifts and perfect beats fill your nitro.</li>
         </ul>
         <p className="mt-3 text-xs text-ink-muted">
-          {touch ? "Steer on the left, Gas, Brake, Drift and Hoot on the right." : "Arrows or WASD to drive · Space to drift · H to hoot · Esc to pause"}
+          {touch ? "Steer on the left; Accelerate, Brake, Drift and Hoot on the right; tap the nitro bottle to boost." : "Arrows or WASD to drive · Space to drift · H to hoot · N for nitro · Esc to pause"}
         </p>
         <Button ref={btn} size="lg" className="mt-5 w-full text-2xl" onClick={onStart} data-testid="start-race">
           <Play className="fill-current" /> Start engine

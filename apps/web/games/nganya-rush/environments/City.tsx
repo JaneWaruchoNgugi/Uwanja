@@ -77,7 +77,8 @@ export function City() {
           const gap = 4 + rng() * 10;
           const nearRoad = row === 0;
           const h = nearRoad ? 10 + rng() * 26 : 20 + rng() * (row === 1 ? 50 : 90);
-          const x = side * (26 + row * 38 + rng() * 8 + w / 2);
+          // The right side leaves room for the old highway's flyover.
+          const x = side * (26 + (side > 0 ? 20 : 0) + row * 38 + rng() * 8 + w / 2);
           out.push({ x, z: z - d / 2, w, d, h });
           z -= d + gap;
         }
@@ -123,7 +124,9 @@ function Billboards() {
   const boards = useMemo(() => {
     const out: { z: number; side: number; ad: number }[] = [];
     let k = 0;
-    for (let d = 140; d < rt.layout.length + 200; d += 190) out.push({ z: -d, side: k % 2 ? 1 : -1, ad: k++ % AD_COUNT });
+    // Uwanja and Kenya Gaming Universe open the run, then the rest rotate.
+    const order = [3, 6, 0, 1, 5, 2, 4];
+    for (let d = 110; d < rt.layout.length + 200; d += 190) out.push({ z: -d, side: k % 2 ? 1 : -1, ad: order[k++ % order.length]! % AD_COUNT });
     return out;
   }, [rt.layout.length]);
   return (
@@ -135,11 +138,11 @@ function Billboards() {
             <meshStandardMaterial color="#2b2f36" metalness={0.6} roughness={0.5} />
           </mesh>
           <mesh position={[0, 10, 0.4]}>
-            <planeGeometry args={[14, 5.8]} />
+            <planeGeometry args={[17, 7]} />
             <meshStandardMaterial map={textures[b.ad]} emissiveMap={textures[b.ad]} emissive="#ffffff" emissiveIntensity={0.9} roughness={0.6} />
           </mesh>
           <mesh position={[0, 10, 0.3]}>
-            <boxGeometry args={[14.6, 6.4, 0.2]} />
+            <boxGeometry args={[17.6, 7.6, 0.2]} />
             <meshStandardMaterial color="#1b1e24" />
           </mesh>
         </group>

@@ -116,3 +116,12 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Nganya Rush combo burst: pop in, hold, drift up and fade. */
+@keyframes combo-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  12% { transform: scale(1.15); opacity: 1; }
+  22% { transform: scale(1); }
+  80% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}

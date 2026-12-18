@@ -40,6 +40,26 @@ export const HANDLING = {
   driftGrip: 1.1,
 } as const;
 
+/**
+ * Nitro: a short burn that lifts the speed cap a little and pulls harder.
+ * The cap stays under the server verifier's limit, so boosted runs still verify.
+ */
+export const NITRO = {
+  topSpeed: 49,
+  accelBoost: 1.9,
+  /** Seconds a full tank lasts. */
+  burnSeconds: 2.6,
+  /** Smallest charge that can be fired. */
+  minFire: 0.2,
+  /** Charge gained per second of scoring drift. */
+  perDriftSecond: 0.32,
+  perPerfectBeat: 0.12,
+  perGoodBeat: 0.05,
+  perPickup: 0.2,
+  /** How fast speed above the normal cap bleeds off after a burn (m/s²). */
+  bleed: 7,
+} as const;
+
 export function forwardOf(h: number) {
   return { x: -Math.sin(h), z: -Math.cos(h) };
 }
@@ -47,25 +67,30 @@ export function rightOf(h: number) {
   return { x: Math.cos(h), z: -Math.sin(h) };
 }
 
-export function stepHandling(input: DriveInput, vx: number, vz: number, heading: number, dt: number): HandlingOut {
+export function stepHandling(input: DriveInput, vx: number, vz: number, heading: number, dt: number, boost = false): HandlingOut {
   const f = forwardOf(heading);
   const r = rightOf(heading);
   let fwd = vx * f.x + vz * f.z;
   let lat = vx * r.x + vz * r.z;
 
   // Longitudinal.
-  if (input.throttle > 0 && fwd < NGANYA.topSpeed) {
-    const falloff = 1 - Math.max(0, fwd) / NGANYA.topSpeed;
+  const cap = boost ? NITRO.topSpeed : NGANYA.topSpeed;
+  if (boost && fwd < cap) {
+    const falloff = 1 - Math.max(0, fwd) / cap;
+    fwd += HANDLING.accel * NITRO.accelBoost * (0.5 + 0.5 * falloff) * dt;
+  } else if (input.throttle > 0 && fwd < cap) {
+    const falloff = 1 - Math.max(0, fwd) / cap;
     fwd += HANDLING.accel * input.throttle * (0.35 + 0.65 * falloff) * dt;
   }
   if (input.brake > 0) {
     if (fwd > 0.5) fwd -= HANDLING.brake * input.brake * dt;
     else fwd = Math.max(-HANDLING.reverseMax, fwd - HANDLING.accel * 0.5 * input.brake * dt);
   }
-  const drag = HANDLING.coastDrag * (input.throttle > 0 ? 0.25 : 1) + HANDLING.airDrag * fwd * fwd + (input.handbrake ? HANDLING.handbrakeDrag : 0);
+  const drag = HANDLING.coastDrag * (input.throttle > 0 || boost ? 0.25 : 1) + HANDLING.airDrag * fwd * fwd + (input.handbrake ? HANDLING.handbrakeDrag : 0);
   if (fwd > 0) fwd = Math.max(0, fwd - drag * dt);
   else if (fwd < 0 && input.brake === 0) fwd = Math.min(0, fwd + drag * dt);
-  fwd = Math.min(fwd, NGANYA.topSpeed);
+  // Above the cap (a burn just ended) the extra speed bleeds off smoothly.
+  if (fwd > cap) fwd = Math.max(cap, fwd - NITRO.bleed * dt);
 
   // Steering: needs some speed, gets calmer at the top end.
   const speedFactor = Math.min(1, Math.abs(fwd) / 7) / (1 + Math.abs(fwd) / 55);
@@ -84,9 +109,19 @@ export function stepHandling(input: DriveInput, vx: number, vz: number, heading:
 
   const nf = forwardOf(h);
   const nr = rightOf(h);
+  let vxOut = nf.x * fwd + nr.x * lat;
+  let vzOut = nf.z * fwd + nr.z * lat;
+  // A slide adds sideways speed on top of forward speed; never let the total
+  // pass the cap by more than a hair, so every run stays verifiable.
+  const total = Math.hypot(vxOut, vzOut);
+  const limit = Math.max(cap, fwd) + 0.5;
+  if (total > limit) {
+    vxOut *= limit / total;
+    vzOut *= limit / total;
+  }
   return {
-    vx: nf.x * fwd + nr.x * lat,
-    vz: nf.z * fwd + nr.z * lat,
+    vx: vxOut,
+    vz: vzOut,
     heading: h,
     speed: fwd,
     slip: lat,

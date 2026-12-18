@@ -206,47 +206,218 @@ export function liveryTexture(style: LiveryStyle, seed = 11) {
     }
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
+  // Every nganya is a rolling mural: spray-paint art over the base pattern.
+  sprayArt(g, W, H, [a1, a2, a3, style.glow], rng, 1);
   // Chrome trim under the windows and along the sill, then the painted name.
   g.fillStyle = "rgba(255,255,255,0.85)";
   g.fillRect(0, 0, W, 10);
   g.fillRect(0, H - 14, W, 6);
-  g.font = `italic 800 150px ${displayFont()}`;
-  g.textBaseline = "middle";
-  g.textAlign = "center";
-  g.lineWidth = 16;
-  g.strokeStyle = "rgba(0,0,0,0.85)";
-  g.strokeText(style.sideText, W / 2, H * 0.54, W - 120);
-  g.fillStyle = "#ffffff";
-  g.fillText(style.sideText, W / 2, H * 0.54, W - 120);
+  graffitiText(g, style.sideText, W / 2, H * 0.55, W - 140, 170, [a2, a1], -0.04);
   return finish(c);
 }
 
-/** Matatu rear panel: accent chevrons, the name, and a plate-style tag. */
-export function rearTexture(style: LiveryStyle) {
+/**
+ * Spray-paint layer: soft aerosol clouds, splatter, drips, star bursts and a
+ * few scribbled tags. `amount` scales how busy it is.
+ */
+export function sprayArt(g: CanvasRenderingContext2D, W: number, H: number, colors: string[], rng: () => number, amount: number) {
+  const pick = () => colors[Math.floor(rng() * colors.length)]!;
+  // Aerosol clouds.
+  for (let i = 0; i < 26 * amount; i++) {
+    const x = rng() * W;
+    const y = rng() * H;
+    const r = 30 + rng() * 110;
+    const grd = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = pick();
+    grd.addColorStop(0, col);
+    grd.addColorStop(0.55, col + "aa");
+    grd.addColorStop(1, col + "00");
+    g.fillStyle = grd;
+    g.globalAlpha = 0.45 + rng() * 0.35;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.globalAlpha = 1;
+  // Splatter dots.
+  for (let i = 0; i < 260 * amount; i++) {
+    g.fillStyle = pick();
+    g.beginPath();
+    g.arc(rng() * W, rng() * H, 1 + rng() * 4, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Drips from the top edge of some clouds.
+  for (let i = 0; i < 18 * amount; i++) {
+    const x = rng() * W;
+    const y = rng() * H * 0.6;
+    const len = 20 + rng() * 70;
+    g.fillStyle = pick();
+    g.fillRect(x, y, 3 + rng() * 3, len);
+    g.beginPath();
+    g.arc(x + 3, y + len, 4, 0, Math.PI * 2);
+    g.fill();
+  }
+  // Star bursts.
+  for (let i = 0; i < 6 * amount; i++) {
+    const x = rng() * W;
+    const y = rng() * H;
+    const r = 14 + rng() * 26;
+    g.fillStyle = pick();
+    g.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const rr = k % 2 ? r * 0.4 : r;
+      g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    g.closePath();
+    g.fill();
+  }
+  // Scribbled tags.
+  g.lineCap = "round";
+  g.lineJoin = "round";
+  for (let i = 0; i < 7 * amount; i++) {
+    g.strokeStyle = pick();
+    g.lineWidth = 3 + rng() * 5;
+    g.beginPath();
+    let x = rng() * W;
+    let y = rng() * H;
+    g.moveTo(x, y);
+    for (let k = 0; k < 8; k++) {
+      const nx = x + 14 + rng() * 30;
+      const ny = y + (rng() - 0.5) * 50;
+      g.quadraticCurveTo(x + (rng() - 0.3) * 40, y - 30 + rng() * 60, nx, ny);
+      x = nx;
+      y = ny;
+    }
+    g.stroke();
+  }
+}
+
+/** Bubble-letter graffiti lettering: fat black outline, white keyline, gradient fill, highlight. */
+export function graffitiText(g: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, size: number, fill: [string, string], tilt = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(tilt);
+  g.font = `italic 900 ${size}px ${displayFont()}`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.lineJoin = "round";
+  // 3D drop.
+  g.fillStyle = "rgba(0,0,0,0.75)";
+  g.fillText(text, size * 0.05, size * 0.07, maxW);
+  g.strokeStyle = "#0a0a0a";
+  g.lineWidth = size * 0.2;
+  g.strokeText(text, 0, 0, maxW);
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = size * 0.09;
+  g.strokeText(text, 0, 0, maxW);
+  const grd = g.createLinearGradient(0, -size / 2, 0, size / 2);
+  grd.addColorStop(0, fill[0]);
+  grd.addColorStop(1, fill[1]);
+  g.fillStyle = grd;
+  g.fillText(text, 0, 0, maxW);
+  // Shine across the top of the letters.
+  g.globalCompositeOperation = "source-atop";
+  g.fillStyle = "rgba(255,255,255,0.28)";
+  g.fillRect(-maxW / 2, -size / 2, maxW, size * 0.28);
+  g.restore();
+}
+
+/** Matatu rear panel: a full mural with a crown, flag stripe, bubble-letter name and plate. */
+export function rearTexture(style: LiveryStyle, seed = 5) {
   const W = 512;
   const H = 360;
   const { c, g } = canvas(W, H);
   const [a1, a2, a3] = style.accents;
+  const rng = createRng(seed);
   g.fillStyle = style.base;
   g.fillRect(0, 0, W, H);
-  [a1, a2, a3].forEach((col, i) => {
+  sprayArt(g, W, H, [a1, a2, a3, style.glow], rng, 0.9);
+  // Flag-colour stripe under the rear window.
+  ["#111111", "#ffffff", "#b5121b", "#ffffff", "#0b7a3b"].forEach((col, i) => {
     g.fillStyle = col;
-    g.fillRect(0, 40 + i * 26, W, 14);
+    g.fillRect(0, 8 + i * 7, W, i % 2 ? 3 : 7);
   });
-  g.fillStyle = "#ffffff";
+  crown(g, W / 2, 92, 46, "#ffc928");
+  graffitiText(g, style.sideText, W / 2, 198, W - 70, 104, ["#ffe46b", a1], -0.05);
+  g.fillStyle = "#f2c230";
+  g.beginPath();
+  g.roundRect(W / 2 - 92, 286, 184, 52, 6);
+  g.fill();
+  g.strokeStyle = "#111";
+  g.lineWidth = 3;
+  g.stroke();
+  g.fillStyle = "#111";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.font = `italic 800 96px ${displayFont()}`;
-  g.lineWidth = 10;
-  g.strokeStyle = "rgba(0,0,0,0.8)";
-  g.strokeText(style.sideText, W / 2, 205, W - 140);
-  g.fillText(style.sideText, W / 2, 205, W - 140);
-  g.fillStyle = "#f2c230";
-  g.fillRect(W / 2 - 90, 280, 180, 52);
-  g.fillStyle = "#111";
   g.font = `700 40px ${displayFont()}`;
-  g.fillText("UWJ 254", W / 2, 307);
+  g.fillText("UWJ 254", W / 2, 313);
   return finish(c);
+}
+
+/** Tinted rear window with a sticker strip across the top, as nganyas wear them. */
+export function rearWindowTexture(style: LiveryStyle) {
+  const W = 512;
+  const H = 160;
+  const { c, g } = canvas(W, H);
+  const grd = g.createLinearGradient(0, 0, 0, H);
+  grd.addColorStop(0, "#1a1428");
+  grd.addColorStop(1, "#06070c");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, W, H);
+  // Seat-back silhouettes and a sheen.
+  g.fillStyle = "rgba(0,0,0,0.5)";
+  for (let x = 40; x < W; x += 110) g.fillRect(x, 80, 70, 80);
+  g.fillStyle = "rgba(255,255,255,0.07)";
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.lineTo(180, 0);
+  g.lineTo(60, H);
+  g.lineTo(0, H);
+  g.fill();
+  // Sticker strip.
+  g.fillStyle = style.accents[0];
+  g.fillRect(0, 0, W, 34);
+  g.fillStyle = "#0a0a0a";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `italic 800 28px ${displayFont()}`;
+  g.fillText("UWANJA · PLAY · CREATE · BELONG", W / 2, 18, W - 20);
+  // Chrome frame.
+  g.strokeStyle = "#c8ccd2";
+  g.lineWidth = 6;
+  g.strokeRect(3, 3, W - 6, H - 6);
+  return finish(c);
+}
+
+function crown(g: CanvasRenderingContext2D, x: number, y: number, s: number, color: string) {
+  g.save();
+  g.translate(x, y);
+  g.beginPath();
+  g.moveTo(-s, s * 0.45);
+  g.lineTo(-s, -s * 0.35);
+  g.lineTo(-s * 0.5, s * 0.05);
+  g.lineTo(0, -s * 0.6);
+  g.lineTo(s * 0.5, s * 0.05);
+  g.lineTo(s, -s * 0.35);
+  g.lineTo(s, s * 0.45);
+  g.closePath();
+  g.lineJoin = "round";
+  g.lineWidth = 10;
+  g.strokeStyle = "#0a0a0a";
+  g.stroke();
+  const grd = g.createLinearGradient(0, -s * 0.6, 0, s * 0.45);
+  grd.addColorStop(0, "#fff3a6");
+  grd.addColorStop(1, color);
+  g.fillStyle = grd;
+  g.fill();
+  g.fillStyle = "#b5121b";
+  for (const px of [-0.5, 0, 0.5]) {
+    g.beginPath();
+    g.arc(px * s, s * 0.22, s * 0.1, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
 }
 
 /** Fictional roadside adverts. None of these are real brands. */
@@ -257,6 +428,7 @@ const ADS: { title: string; line: string; bg: [string, string]; fg: string }[] =
   { title: "Uwanja", line: "Play · Create · Belong", bg: ["#3ee63a", "#0b6e35"], fg: "#04100f" },
   { title: "Mama Mboga Fresh", line: "Sukuma, nyanya, dhania", bg: ["#7bd15a", "#21623a"], fg: "#ffffff" },
   { title: "Savanna Radio 99.1", line: "Gengetone all night", bg: ["#7b2ff7", "#ff3b9e"], fg: "#ffffff" },
+  { title: "Kenya Gaming Universe", line: "Uwanja · Cheza sasa", bg: ["#0b3d1f", "#3ee63a"], fg: "#ffffff" },
 ];
 
 export const AD_COUNT = ADS.length;
@@ -277,6 +449,115 @@ export function billboardTexture(i: number) {
   g.fillText(ad.title, 36, 160, 700);
   g.font = `600 52px ${displayFont()}`;
   g.fillText(ad.line, 40, 250, 690);
+  return finish(c);
+}
+
+/** Yellow and black chevron paint for the jersey barriers. */
+export function hazardTexture(length: number) {
+  const { c, g } = canvas(256, 64);
+  g.fillStyle = "#f2c230";
+  g.fillRect(0, 0, 256, 64);
+  g.fillStyle = "#151515";
+  for (let x = -64; x < 256 + 64; x += 64) {
+    g.beginPath();
+    g.moveTo(x, 64);
+    g.lineTo(x + 32, 0);
+    g.lineTo(x + 64, 0);
+    g.lineTo(x + 32, 64);
+    g.fill();
+  }
+  // Grime along the bottom.
+  const grd = g.createLinearGradient(0, 40, 0, 64);
+  grd.addColorStop(0, "rgba(0,0,0,0)");
+  grd.addColorStop(1, "rgba(0,0,0,0.45)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 64);
+  return finish(c, { repeat: [length / 4, 1] });
+}
+
+/** Green overhead direction sign, white text with up arrows. */
+export function directionSignTexture(lines: string[]) {
+  const W = 640;
+  const H = 120 + lines.length * 96;
+  const { c, g } = canvas(W, H);
+  g.fillStyle = "#0b6b3a";
+  g.beginPath();
+  g.roundRect(0, 0, W, H, 26);
+  g.fill();
+  g.strokeStyle = "#ffffff";
+  g.lineWidth = 8;
+  g.beginPath();
+  g.roundRect(12, 12, W - 24, H - 24, 18);
+  g.stroke();
+  g.fillStyle = "#ffffff";
+  g.textBaseline = "middle";
+  g.font = `600 72px ${displayFont()}`;
+  lines.forEach((t, i) => {
+    const y = 60 + 48 + i * 96;
+    g.textAlign = "left";
+    g.fillText(t, 50, y, W - 170);
+    // Arrow.
+    g.beginPath();
+    g.moveTo(W - 80, y - 34);
+    g.lineTo(W - 108, y - 4);
+    g.lineTo(W - 90, y - 4);
+    g.lineTo(W - 90, y + 32);
+    g.lineTo(W - 70, y + 32);
+    g.lineTo(W - 70, y - 4);
+    g.lineTo(W - 52, y - 4);
+    g.closePath();
+    g.fill();
+  });
+  return finish(c);
+}
+
+/** Shilling coin face: gold with a raised rim and "KSh". */
+export function coinTexture() {
+  const { c, g } = canvas(256, 256);
+  const grd = g.createRadialGradient(100, 90, 10, 128, 128, 128);
+  grd.addColorStop(0, "#fff3a0");
+  grd.addColorStop(0.6, "#ffc928");
+  grd.addColorStop(1, "#c77a00");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = "#a86200";
+  g.lineWidth = 14;
+  g.beginPath();
+  g.arc(128, 128, 104, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = "#a86200";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.font = `900 96px ${displayFont()}`;
+  g.fillText("KSh", 128, 134, 190);
+  return finish(c);
+}
+
+/** Round "passengers waiting" marker: two people in a blue disc. */
+export function passengerIconTexture() {
+  const { c, g } = canvas(256, 256);
+  const grd = g.createRadialGradient(128, 128, 60, 128, 128, 128);
+  grd.addColorStop(0, "#1f6fff");
+  grd.addColorStop(0.8, "#1557d6");
+  grd.addColorStop(1, "rgba(21,87,214,0)");
+  g.fillStyle = grd;
+  g.beginPath();
+  g.arc(128, 128, 124, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = "#bfe3ff";
+  g.lineWidth = 10;
+  g.beginPath();
+  g.arc(128, 128, 100, 0, Math.PI * 2);
+  g.stroke();
+  g.fillStyle = "#ffffff";
+  for (const [x, s] of [[100, 1], [158, 0.85]] as const) {
+    g.beginPath();
+    g.arc(x, 100, 24 * s, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.ellipse(x, 168, 40 * s, 36 * s, 0, Math.PI, 0);
+    g.fill();
+  }
   return finish(c);
 }
 

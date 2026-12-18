@@ -19,18 +19,35 @@ varying vec3 vDir;
 uniform vec3 uTop;
 uniform vec3 uMid;
 uniform vec3 uHorizon;
+uniform vec3 uSunDir;
+float n2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float vnoise(vec2 p){
+  vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(n2(i), n2(i + vec2(1, 0)), f.x), mix(n2(i + vec2(0, 1)), n2(i + vec2(1, 1)), f.x), f.y);
+}
 void main() {
   float h = clamp(vDir.y, -0.2, 1.0);
-  vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.18, h));
-  c = mix(c, uTop, smoothstep(0.18, 0.75, h));
-  // Warm city glow on the horizon ahead.
-  float ahead = max(0.0, -vDir.z);
-  c += vec3(0.35, 0.12, 0.05) * pow(1.0 - abs(h), 12.0) * ahead;
+  vec3 c = mix(uHorizon, uMid, smoothstep(0.0, 0.22, h));
+  c = mix(c, uTop, smoothstep(0.22, 0.8, h));
+  // Sunset: a hot glow around the low sun, a wide warm band along the horizon.
+  float sd = max(0.0, dot(normalize(vDir), uSunDir));
+  c += vec3(1.0, 0.55, 0.2) * pow(sd, 60.0) * 1.4;
+  c += vec3(1.0, 0.42, 0.25) * pow(sd, 6.0) * 0.45;
+  c += vec3(0.5, 0.18, 0.1) * pow(1.0 - abs(h), 10.0);
+  // Long streaky clouds lit pink and gold from below.
+  vec2 uv = vDir.xz / max(0.08, vDir.y + 0.12);
+  float cl = vnoise(uv * vec2(1.2, 5.0)) * 0.6 + vnoise(uv * vec2(3.0, 11.0)) * 0.4;
+  cl = smoothstep(0.55, 0.85, cl) * smoothstep(0.03, 0.12, h) * (1.0 - smoothstep(0.35, 0.6, h));
+  vec3 cloudCol = mix(vec3(0.95, 0.45, 0.55), vec3(1.0, 0.75, 0.4), pow(sd, 3.0));
+  c = mix(c, cloudCol, cl * 0.7);
   gl_FragColor = vec4(c, 1.0);
 }`;
 
+/** Direction to the low sun, ahead and a little left of the highway. */
+export const SUN_DIR = new THREE.Vector3(-0.28, 0.07, -1).normalize();
+
 /**
- * Night sky over Nairobi: gradient dome, stars, a moon, a distant skyline
+ * Sunset sky over Nairobi: gradient dome with clouds, a low sun, a few early stars, a distant skyline
  * with a flared-top landmark tower and the knuckled silhouette of hills to
  * the south-west. Everything here follows the camera so it never gets closer.
  */
@@ -45,20 +62,21 @@ export function Sky() {
         depthWrite: false,
         fog: false,
         uniforms: {
-          uTop: { value: new THREE.Color("#07061a") },
-          uMid: { value: new THREE.Color("#25124a") },
-          uHorizon: { value: new THREE.Color("#7a2f5c") },
+          uTop: { value: new THREE.Color("#1c1250") },
+          uMid: { value: new THREE.Color("#7a3a8c") },
+          uHorizon: { value: new THREE.Color("#ff8a52") },
+          uSunDir: { value: SUN_DIR },
         },
       }),
     [],
   );
   const stars = useMemo(() => {
     const rng = createRng(99);
-    const n = 1400;
+    const n = 260;
     const pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const th = rng() * Math.PI * 2;
-      const y = 0.12 + rng() * 0.88;
+      const y = 0.55 + rng() * 0.45;
       const r = Math.sqrt(1 - y * y);
       pos.set([Math.cos(th) * r * 850, y * 850, Math.sin(th) * r * 850], i * 3);
     }
@@ -83,14 +101,14 @@ export function Sky() {
         <sphereGeometry args={[900, 32, 16]} />
       </mesh>
       <points geometry={stars} frustumCulled={false}>
-        <pointsMaterial color="#dfe8ff" size={1.6} sizeAttenuation={false} fog={false} transparent opacity={0.85} depthWrite={false} />
+        <pointsMaterial color="#ffe8f4" size={1.4} sizeAttenuation={false} fog={false} transparent opacity={0.5} depthWrite={false} />
       </points>
-      <sprite position={[-260, 300, -620]} scale={[90, 90, 1]}>
-        <spriteMaterial map={glow} color="#ffe9c4" fog={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+      <sprite position={SUN_DIR.clone().multiplyScalar(820).toArray()} scale={[260, 260, 1]} renderOrder={-9}>
+        <spriteMaterial map={glow} color="#ffb070" fog={false} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
       </sprite>
-      <mesh position={[-260, 300, -625]}>
-        <circleGeometry args={[11, 32]} />
-        <meshBasicMaterial color="#fff6e0" fog={false} toneMapped={false} />
+      <mesh position={SUN_DIR.clone().multiplyScalar(830).toArray()} renderOrder={-9} onUpdate={(m) => m.lookAt(0, 0, 0)}>
+        <circleGeometry args={[26, 40]} />
+        <meshBasicMaterial color="#fff0c8" fog={false} toneMapped={false} />
       </mesh>
       <Skyline />
       <Hills />
@@ -99,7 +117,7 @@ export function Sky() {
 }
 
 function Skyline() {
-  const mat = useMemo(() => windowMaterial({ color: "#0f0f1d", density: 0.28, fog: false, local: true }), []);
+  const mat = useMemo(() => windowMaterial({ color: "#3a2f55", density: 0.35, fog: false, local: true }), []);
   const ref = useRef<THREE.InstancedMesh>(null);
   const towers = useMemo(() => {
     const rng = createRng(314);
@@ -138,7 +156,7 @@ function Skyline() {
         </mesh>
         <mesh position={[0, 156, 0]}>
           <cylinderGeometry args={[30, 12, 12, 32]} />
-          <meshStandardMaterial color="#20203a" emissive="#ff6b3d" emissiveIntensity={0.35} fog={false} />
+          <meshStandardMaterial color="#4a3a60" emissive="#ff8a4a" emissiveIntensity={0.5} fog={false} />
         </mesh>
         <mesh position={[0, 163, 0]}>
           <cylinderGeometry args={[2, 2, 14, 8]} />
@@ -173,7 +191,7 @@ function Hills() {
   useEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} position={[-120, GROUND_LEVEL - 4, -760]}>
-      <meshBasicMaterial color="#160f2c" fog={false} />
+      <meshBasicMaterial color="#4a2b5e" fog={false} />
     </mesh>
   );
 }

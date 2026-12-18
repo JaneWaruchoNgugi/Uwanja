@@ -4,14 +4,17 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CuboidCollider, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from "@react-three/rapier";
 import { createRng, laneX } from "@uwanja/game-sdk";
+import { CATALOG } from "@uwanja/economy";
 import { useRuntime } from "../context";
+import { Matatu, MATATU } from "../vehicles/Matatu";
 
-type Kind = "saloon" | "pickup" | "bus" | "lorry";
+type Kind = "saloon" | "pickup" | "bus" | "lorry" | "matatu";
 const SIZES: Record<Kind, [number, number, number]> = {
   saloon: [1.9, 1.45, 4.5],
   pickup: [2.0, 1.8, 5.2],
   bus: [2.55, 3.1, 11],
   lorry: [2.5, 3.2, 8.5],
+  matatu: [MATATU.width, MATATU.height, MATATU.length],
 };
 const PAINT = ["#c9ccd1", "#1f2a44", "#8a1c1c", "#f2f2f2", "#2d5a3a", "#3a3a3a", "#d9a21b", "#4a6fa5"];
 const LANE_SPEED: [number, number][] = [
@@ -41,7 +44,8 @@ export function Traffic() {
     const rng = createRng(rt.layout.seed ^ 0x5eed);
     const out: Car[] = [];
     for (let i = 0; i < count; i++) {
-      const kind: Kind = i % 7 === 3 ? "bus" : i % 5 === 2 ? "lorry" : i % 3 === 1 ? "pickup" : "saloon";
+      // Nairobi traffic: lots of other nganyas, plus saloons, pickups, buses and lorries.
+      const kind: Kind = i % 3 === 0 ? "matatu" : i % 7 === 3 ? "bus" : i % 5 === 2 ? "lorry" : i % 4 === 1 ? "pickup" : "saloon";
       const d = 70 + i * (480 / count);
       let lane = i % 4;
       if (lane === 0 && rt.layout.stops.some((s) => Math.abs(s.d - d) < 90)) lane = 1;
@@ -106,8 +110,12 @@ export function Traffic() {
           position={[laneX(c.lane), 0, -c.d]}
           userData={{ kind: "traffic" }}
         >
-          <CuboidCollider args={[SIZES[c.kind][0] / 2, SIZES[c.kind][1] / 2, SIZES[c.kind][2] / 2]} position={[0, SIZES[c.kind][1] / 2 + 0.3, 0]} />
-          <Vehicle kind={c.kind} paint={PAINT[(i * 3) % PAINT.length]!} castShadow={rt.quality.shadows} />
+          <CuboidCollider args={[SIZES[c.kind][0] / 2, SIZES[c.kind][1] / 2, SIZES[c.kind][2] / 2]} position={[0, SIZES[c.kind][1] / 2 + (c.kind === "matatu" ? 0.08 : 0.3), 0]} />
+          {c.kind === "matatu" ? (
+            <Matatu livery={CATALOG[(i + 1) % CATALOG.length]!.itemId} seed={i + 1} underglow={rt.quality.preset !== "low"} />
+          ) : (
+            <Vehicle kind={c.kind} paint={PAINT[(i * 3) % PAINT.length]!} castShadow={rt.quality.shadows} />
+          )}
         </RigidBody>
       ))}
     </>

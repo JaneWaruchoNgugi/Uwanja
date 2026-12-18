@@ -5,7 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { NGANYA, laneX } from "@uwanja/game-sdk";
 import { useRuntime } from "../context";
-import { checkerTexture, chevronTexture, signTexture } from "../environments/textures";
+import { checkerTexture, chevronTexture, coinTexture, signTexture } from "../environments/textures";
 
 const ROAD_HALF = (NGANYA.laneCount * NGANYA.laneWidth) / 2;
 
@@ -14,8 +14,19 @@ export function Coins() {
   const rt = useRuntime();
   const coins = rt.layout.coins;
   const ref = useRef<THREE.InstancedMesh>(null);
-  const geo = useMemo(() => new THREE.CylinderGeometry(0.55, 0.55, 0.14, 24).rotateX(Math.PI / 2), []);
-  useEffect(() => () => geo.dispose(), [geo]);
+  const geo = useMemo(() => new THREE.CylinderGeometry(0.7, 0.7, 0.16, 28).rotateX(Math.PI / 2), []);
+  const mats = useMemo(() => {
+    const face = coinTexture();
+    const rim = new THREE.MeshStandardMaterial({ color: "#ffb21a", emissive: "#ff9d00", emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.25 });
+    const front = new THREE.MeshStandardMaterial({ map: face, emissiveMap: face, emissive: "#ffb347", emissiveIntensity: 0.7, metalness: 0.7, roughness: 0.3 });
+    return [rim, front, front];
+  }, []);
+  useEffect(() => () => {
+    geo.dispose();
+    mats[1]!.map?.dispose();
+    mats[0]!.dispose();
+    mats[1]!.dispose();
+  }, [geo, mats]);
   const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), p: new THREE.Vector3(), s: new THREE.Vector3(1, 1, 1), zero: new THREE.Vector3(0, 0, 0) }), []);
 
   useLayoutEffect(() => {
@@ -37,16 +48,14 @@ export function Coins() {
       if (c.d > pd + 260) break;
       const taken = rt.run.collected.has(c.id);
       q.setFromEuler(e.set(0, spin + c.d * 0.1, 0));
-      mesh.setMatrixAt(i, m.compose(p.set(laneX(c.lane), 1.2 + Math.sin(spin + c.d) * 0.12, -c.d), q, taken ? zero : s));
+      mesh.setMatrixAt(i, m.compose(p.set(laneX(c.lane), 1.3 + Math.sin(spin + c.d) * 0.12, -c.d), q, taken ? zero : s));
       dirty = true;
     }
     if (dirty) mesh.instanceMatrix.needsUpdate = true;
   });
 
   return (
-    <instancedMesh ref={ref} args={[geo, undefined, coins.length]} frustumCulled={false}>
-      <meshStandardMaterial color="#ffcf3a" emissive="#ff9d00" emissiveIntensity={0.9} metalness={0.9} roughness={0.25} />
-    </instancedMesh>
+    <instancedMesh ref={ref} args={[geo, mats, coins.length]} frustumCulled={false} />
   );
 }
 

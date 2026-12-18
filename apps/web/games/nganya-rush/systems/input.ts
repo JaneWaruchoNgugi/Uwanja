@@ -10,10 +10,11 @@ const GAS = new Set(["ArrowUp", "KeyW"]);
 const BRAKE = new Set(["ArrowDown", "KeyS"]);
 const DRIFT = new Set(["Space", "ShiftLeft", "ShiftRight"]);
 const HORN = new Set(["KeyH", "KeyJ", "Enter"]);
+const NITRO_KEYS = new Set(["KeyN", "KeyE", "ControlLeft", "ControlRight"]);
 
 /**
  * Keyboard controls. Arrow keys or WASD drive, Space or Shift drifts,
- * H hoots (beat gates), Esc or P pauses, M mutes.
+ * H hoots (beat gates), N or E fires nitro, Esc or P pauses, M mutes.
  */
 export function useKeyboardControls(rt: NganyaRuntime | null, handlers: { onPause: () => void; onMute: () => void }) {
   const { onPause, onMute } = handlers;
@@ -39,6 +40,11 @@ export function useKeyboardControls(rt: NganyaRuntime | null, handlers: { onPaus
       if (HORN.has(c)) {
         e.preventDefault();
         if (!e.repeat) honk(rt, performance.now());
+        return;
+      }
+      if (NITRO_KEYS.has(c)) {
+        e.preventDefault();
+        if (!e.repeat) rt.fireNitro();
         return;
       }
       if ([LEFT, RIGHT, GAS, BRAKE, DRIFT].some((s) => s.has(c))) {
