@@ -1,6 +1,6 @@
 import "server-only";
 
-import { adminAppCheck, adminAuth, adminDb, isAdminConfigured } from "@/lib/firebase/admin";
+import { adminAppCheck, adminAuth, adminDb, missingAdminEnv } from "@/lib/firebase/admin";
 import { forbidden, HttpError, unauthorized } from "@/lib/server/http";
 
 export interface AuthedUser {
@@ -16,8 +16,13 @@ export interface AuthedUser {
  * every route that writes player data must call this first.
  */
 export async function requireUser(req: Request, opts: { allowMissingProfile?: boolean } = {}): Promise<AuthedUser> {
-  if (!isAdminConfigured()) {
-    throw new HttpError(503, "server_not_configured", "The server is missing its Firebase Admin credentials.");
+  const missing = missingAdminEnv();
+  if (missing.length) {
+    throw new HttpError(
+      503,
+      "server_not_configured",
+      `The server can't read ${missing.join(", ")} on this deployment. Add ${missing.length > 1 ? "them" : "it"} in Vercel (Production), then redeploy.`,
+    );
   }
   await verifyAppCheck(req);
 
