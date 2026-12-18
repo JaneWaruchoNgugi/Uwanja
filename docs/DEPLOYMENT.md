@@ -26,6 +26,9 @@
 - Add every variable from `.env.example` for Production and Preview.
   `FIREBASE_PRIVATE_KEY` can be pasted with real line breaks or with `\n`.
 - Set `NEXT_PUBLIC_APP_URL` to the deployed origin.
+- The public Firebase values can also be named without `PUBLIC_` (`NEXT_FIREBASE_API_KEY`,
+  `NEXT_APP_URL`, and so on). `next.config.ts` maps them at build time. Public values
+  are inlined at build, so redeploy after changing any of them.
 
 ## 3. Payments
 
