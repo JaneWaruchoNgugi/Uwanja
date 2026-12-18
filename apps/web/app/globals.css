@@ -125,3 +125,9 @@
   80% { transform: translateY(0); opacity: 1; }
   100% { transform: translateY(-14px); opacity: 0; }
 }
+
+/* Hatari: red flash on impact. */
+@keyframes hatari-flash {
+  0% { opacity: 0.55; }
+  100% { opacity: 0; }
+}

@@ -42,7 +42,7 @@ export default async function GamePage({ params }: { params: Promise<{ gameId: s
             ) : (
               <p className="flex items-center gap-2 rounded-lg border border-gold/40 bg-night/70 px-4 py-3 text-sm text-gold"><CalendarClock className="size-4" /> In development. Not playable yet.</p>
             )}
-            <span className="flex items-center gap-1.5 text-sm text-ink-muted"><Users className="size-4" /> {game.minPlayers === game.maxPlayers ? game.maxPlayers : `${game.minPlayers}–${game.maxPlayers}`} players · {game.category}</span>
+            <span className="flex items-center gap-1.5 text-sm text-ink-muted"><Users className="size-4" /> {game.maxPlayers === 1 ? "1 player" : game.minPlayers === game.maxPlayers ? `${game.maxPlayers} players` : `${game.minPlayers}–${game.maxPlayers} players`} · {game.category}</span>
           </div>
         </div>
       </header>
