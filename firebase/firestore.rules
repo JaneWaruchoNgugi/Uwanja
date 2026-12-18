@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// Uwanja Firestore Security Rules
+//
+// Principle: the browser may READ its own data and edit a small, explicit set
+// of profile fields. Every balance, inventory, session, leaderboard and payment
+// write goes through trusted server code (Next.js route handlers using the
+// Firebase Admin SDK, which bypasses these rules and therefore re-checks
+// authorization itself).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validAvatar(a) {
+      return a is map
+        && a.keys().hasOnly(['skinTone', 'outfit', 'outfitColor', 'headwear', 'accent'])
+        && a.skinTone is string && a.skinTone.matches('^#[0-9a-fA-F]{6}$')
+        && a.outfitColor is string && a.outfitColor.matches('^#[0-9a-fA-F]{6}$')
+        && a.accent is string && a.accent.matches('^#[0-9a-fA-F]{6}$')
+        && a.outfit is string && a.outfit.size() <= 24
+        && a.headwear in ['none', 'cap', 'kofia', 'beanie'];
+    }
+
+    // Only these profile fields are player-editable.
+    function validProfileUpdate() {
+      let d = request.resource.data;
+      return request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'bio', 'avatar', 'avatarUrl', 'lastSeen'])
+        && d.displayName is string && d.displayName.size() >= 2 && d.displayName.size() <= 32
+        && d.bio is string && d.bio.size() <= 160
+        && d.avatarUrl is string && d.avatarUrl.size() <= 512
+        && validAvatar(d.avatar)
+        && (!('lastSeen' in request.resource.data.diff(resource.data).affectedKeys())
+            || d.lastSeen == request.time);
+    }
+
+    // ---- Players -----------------------------------------------------------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow update: if isOwner(uid) && validProfileUpdate();
+      allow create, delete: if false; // created by /api/profile/bootstrap
+    }
+
+    // Public card shown on leaderboards and to other players (no email).
+    match /publicProfiles/{uid} {
+      allow read: if signedIn();
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'avatar'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 2
+        && request.resource.data.displayName.size() <= 32
+        && validAvatar(request.resource.data.avatar);
+      allow create, delete: if false;
+    }
+
+    // Username reservations; readable so the register form can check availability.
+    match /usernames/{name} {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // ---- Economy: read-only to the owner, server-written only --------------
+    match /wallets/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+
+    match /transactions/{txId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false; // immutable ledger, server-written
+    }
+
+    match /inventory/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+      match /{category}/{itemId} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    match /paymentTransactions/{ref} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    // ---- Games -------------------------------------------------------------
+    match /games/{gameId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    match /gameSessions/{sessionId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+
+    match /leaderboards/{gameId} {
+      allow read: if true;
+      allow write: if false;
+      match /entries/{uid} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // ---- Server-internal ---------------------------------------------------
+    match /rateLimits/{key} { allow read, write: if false; }
+    match /rewardCaps/{key} { allow read, write: if false; }
+    match /stripeEvents/{eventId} { allow read, write: if false; }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
