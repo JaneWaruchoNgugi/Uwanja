@@ -31,7 +31,14 @@ export interface LiveryStyle {
   emojiVisor?: boolean;
   /** Second line painted on the side, a slogan or route. */
   tagline?: string;
+  /** A full showroom wrap painted over the whole body in place of the pattern and murals. */
+  wrap?: ShowroomWrap;
+  /** Text lit across the top of the windscreen. Defaults to the side name. */
+  visorText?: string;
 }
+
+/** The six showroom skins from the Matatu Skins design. */
+export type ShowroomWrap = "kenyan-royal" | "lion-pride" | "kenya-flag" | "safari-vibes" | "benga" | "mtaani";
 
 /**
  * How much a matatu gets at each rarity:
@@ -229,7 +236,140 @@ export const CATALOG: CatalogItem[] = [
       tagline: "Umoja · Kencom · Rongai",
     },
   },
+  {
+    itemId: "livery-kenyan-royal",
+    category: "liveries",
+    name: "Kenyan Royal",
+    description: "Wall-to-wall neon splash art, big KENYA lettering and savannah wildlife, with roof light bars and a speaker stack.",
+    price: { currency: "kiboGems", amount: 200 },
+    rarity: "legendary",
+    style: {
+      base: "#ffcc00",
+      accents: ["#ffe600", "#ff2fb3", "#22d3ff"],
+      glow: "#ff2fb3",
+      pattern: "graffiti",
+      sideText: "KENYA",
+      body: "van",
+      wrap: "kenyan-royal",
+      visorText: "Uwanja",
+      bodyKit: true,
+      rims: "chrome",
+      sound: true,
+      lightBars: true,
+    },
+  },
+  {
+    itemId: "livery-lion-pride",
+    category: "liveries",
+    name: "Lion Pride",
+    description: "Gloss black with neon green slashes and a golden lion roaring down the side.",
+    price: { currency: "kiboGems", amount: 80 },
+    rarity: "epic",
+    style: {
+      base: "#0b0d0b",
+      accents: ["#39ff14", "#f5a623", "#b6ff00"],
+      glow: "#39ff14",
+      pattern: "graffiti",
+      sideText: "SIMBA",
+      body: "van",
+      wrap: "lion-pride",
+      visorText: "Uwanja",
+      bodyKit: true,
+      rims: "chrome",
+      sound: true,
+    },
+  },
+  {
+    itemId: "livery-kenya-flag",
+    category: "liveries",
+    name: "Kenya Flag",
+    description: "Red, black, white and green sweeping down the body, with the shield and spears at the centre.",
+    price: { currency: "shillings", amount: 1600 },
+    rarity: "rare",
+    style: {
+      base: "#c8102e",
+      accents: ["#0a0a0a", "#ffffff", "#1a7f37"],
+      glow: "#ff3d57",
+      pattern: "graffiti",
+      sideText: "HARAMBEE",
+      body: "van",
+      wrap: "kenya-flag",
+      visorText: "Uwanja",
+      bodyKit: true,
+      rims: "steel",
+    },
+  },
+  {
+    itemId: "livery-safari-vibes",
+    category: "liveries",
+    name: "Safari Vibes",
+    description: "Sunset orange with elephants, giraffes and acacias marching along the side.",
+    price: { currency: "shillings", amount: 400 },
+    rarity: "standard",
+    style: {
+      base: "#ff8a00",
+      accents: ["#111111", "#ffd166", "#7a2e12"],
+      glow: "#ffb000",
+      pattern: "waves",
+      sideText: "SAFARI",
+      body: "van",
+      wrap: "safari-vibes",
+      visorText: "Uwanja",
+      rims: "steel",
+    },
+  },
+  {
+    itemId: "livery-benga-express",
+    category: "liveries",
+    name: "Benga Express",
+    description: "Purple-to-blue blend with dancers, music swirls and gold Benga lettering. Chrome rims and a roof sound system.",
+    price: { currency: "kiboGems", amount: 85 },
+    rarity: "epic",
+    style: {
+      base: "#4a1fd1",
+      accents: ["#ffe600", "#ff2fb3", "#22d3ff"],
+      glow: "#7b5cff",
+      pattern: "graffiti",
+      sideText: "Benga",
+      body: "van",
+      wrap: "benga",
+      visorText: "Uwanja",
+      bodyKit: true,
+      rims: "chrome",
+      sound: true,
+    },
+  },
+  {
+    itemId: "livery-mtaani-style",
+    category: "liveries",
+    name: "Mtaani Style",
+    description: "Clean white with red and green street graffiti and MTAANI in bold tags.",
+    price: { currency: "shillings", amount: 1800 },
+    rarity: "rare",
+    style: {
+      base: "#f4f4f4",
+      accents: ["#e11d2a", "#16a34a", "#ffe600"],
+      glow: "#22ff88",
+      pattern: "graffiti",
+      sideText: "MTAANI",
+      body: "van",
+      wrap: "mtaani",
+      visorText: "Uwanja",
+      bodyKit: true,
+      rims: "steel",
+    },
+  },
 ];
+
+/** The six showroom skins, in the order of the Matatu Skins design. */
+export const SHOWROOM_LIVERY_IDS = [
+  "livery-kenyan-royal",
+  "livery-lion-pride",
+  "livery-kenya-flag",
+  "livery-safari-vibes",
+  "livery-benga-express",
+  "livery-mtaani-style",
+] as const;
 
 export function getCatalogItem(itemId: string): CatalogItem | undefined {
   return CATALOG.find((i) => i.itemId === itemId);

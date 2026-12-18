@@ -32,3 +32,14 @@ describe("idempotency", () => {
     expect(isValidIdempotencyKey("a1b2c3d4-e5f6")).toBe(true);
   });
 });
+
+describe("showroom skins", () => {
+  it("are all in the catalogue with a wrap and a windscreen name", async () => {
+    const { SHOWROOM_LIVERY_IDS } = await import("./index");
+    for (const id of SHOWROOM_LIVERY_IDS) {
+      const item = getCatalogItem(id);
+      expect(item?.style.wrap).toBeTruthy();
+      expect(item?.style.visorText).toBe("Uwanja");
+    }
+  });
+});

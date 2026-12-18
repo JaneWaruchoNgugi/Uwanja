@@ -106,7 +106,7 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
     const noseMat = std({ map: noseTex, ...paintParams });
     const glass = std({ color: "#0b1018", roughness: 0.06, metalness: 0.7, envMapIntensity: 1.2 });
     const stripTex = keep(windscreenStripTexture(style));
-    const strip = std({ map: stripTex, emissiveMap: stripTex, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.25 });
+    const strip = std({ map: stripTex, emissiveMap: stripTex, emissive: new THREE.Color("#ffffff"), emissiveIntensity: style.visorText ? 1.1 : 0.25 });
     const chrome = std({ color: "#e6eaef", roughness: 0.12, metalness: 1 });
     const black = std({ color: "#111216", roughness: 0.6, metalness: 0.3 });
     const accent = std({ color: style.accents[0], roughness: 0.3, metalness: 0.4 });
@@ -208,7 +208,12 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
   const wsLen = Math.hypot(wb[0] - ws[0], wb[1] - ws[1]);
   // Outward normal of the windscreen (forward and up).
   const wsNormal = new THREE.Vector3(0, wb[0] - ws[0], -(ws[1] - wb[1])).normalize();
-  const wsLook = wsMid.clone().add(wsNormal);
+  // Face the glass along that normal in the matatu's own space. (lookAt works in world
+  // space, so it tilted the glass into the body whenever the matatu was moved or turned.)
+  // Local X runs to the viewer's right (the matatu's -X) and local Y up the glass, so the
+  // strip sits at the top and reads the right way round.
+  const wsUp = new THREE.Vector3(0, -wsNormal.z, wsNormal.y);
+  const wsQuat = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), wsUp, wsNormal));
   const rearTop = body.profile[1]![1];
   const hw = W / 2;
   const sill = body.floor + 0.08;
@@ -224,9 +229,10 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
       <mesh geometry={a.plane} material={a.rearMat} position={[0, (rearTop + body.floor) / 2, L / 2 + 0.075]} scale={[W - 0.04, rearTop - body.floor, 1]} />
       <mesh geometry={a.plane} material={a.noseMat} position={[0, (body.nose.v0 + body.nose.v1) / 2, -L / 2 - 0.075]} rotation-y={Math.PI} scale={[W - 0.04, body.nose.v1 - body.nose.v0, 1]} />
       {/* Windscreen with its sticker strip. */}
-      <group position={wsMid.toArray()} ref={(g) => void (g && g.lookAt(wsLook))}>
-        <mesh geometry={a.plane} material={a.glass} position={[0, 0, 0.06]} scale={[W - 0.22, wsLen - 0.06, 1]} />
-        <mesh geometry={a.plane} material={a.strip} position={[0, wsLen / 2 - 0.13, 0.065]} scale={[W - 0.26, 0.16, 1]} />
+      <group position={wsMid.toArray()} quaternion={wsQuat}>
+        <mesh geometry={a.plane} material={a.glass} position={[0, 0, 0.074]} scale={[W - 0.22, wsLen - 0.06, 1]} />
+        {/* A lit name visor is deeper than a sticker strip. */}
+        <mesh geometry={a.plane} material={a.strip} position={[0, wsLen / 2 - (style.visorText ? 0.19 : 0.13), 0.084]} scale={[W - 0.26, style.visorText ? 0.28 : 0.16, 1]} />
       </group>
 
       {/* Bumpers: chrome from epic up. */}

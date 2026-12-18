@@ -5,6 +5,7 @@ import { createRng } from "@uwanja/game-sdk";
 import type { LiveryStyle } from "@uwanja/economy";
 import { displayFont, graffitiText, sprayArt } from "../environments/textures";
 import type { BodySpec } from "./bodies";
+import { drawWrap, drawWrapHeadline, type WrapCanvas } from "./showroomWraps";
 
 /**
  * Nganya art, drawn on canvases at load time from the livery's style data:
@@ -76,19 +77,22 @@ export function sideTexture(style: LiveryStyle, body: BodySpec, mirror: boolean,
   }
   g.fillRect(0, 0, W, H);
 
-  // 2. Pattern in the lower body.
-  g.save();
-  g.beginPath();
-  g.rect(0, Y(beltV), W, H);
-  g.clip();
-  drawPattern(g, style, W, Y(beltV), H, rng, level);
-  g.restore();
+  // 2–3. Showroom skins paint the whole body; the others get a pattern and wrap art.
+  const wrapCanvas: WrapCanvas = { g, W, H, beltY: Y(beltV), floorY: Y(body.floor), at: (f) => X(f * body.length), mirror, rng };
+  const headline = style.wrap ? drawWrap(wrapCanvas, style.wrap, style) : null;
+  if (!style.wrap) {
+    g.save();
+    g.beginPath();
+    g.rect(0, Y(beltV), W, H);
+    g.clip();
+    drawPattern(g, style, W, Y(beltV), H, rng, level);
+    g.restore();
 
-  // 3. Wrap art.
-  if (level >= 1) sprayArt(g, W, H, [a1, a2, a3, style.glow], rng, level === 1 ? 0.35 : 0.7);
-  if (style.mural === "portraits") drawPortraits(g, style, body, X, Y, rng);
-  if (style.mural === "stickers") drawStickerBomb(g, 0, Y(beltV) - 6, W, 0, rng, 0.5);
-  if (style.mural === "cartoons") drawCartoons(g, style, body, X, Y, rng);
+    if (level >= 1) sprayArt(g, W, H, [a1, a2, a3, style.glow], rng, level === 1 ? 0.35 : 0.7);
+    if (style.mural === "portraits") drawPortraits(g, style, body, X, Y, rng);
+    if (style.mural === "stickers") drawStickerBomb(g, 0, Y(beltV) - 6, W, 0, rng, 0.5);
+    if (style.mural === "cartoons") drawCartoons(g, style, body, X, Y, rng);
+  }
 
   // 4. Windows: tinted glass with seat backs and a sheen; murals carry over at low alpha (perforated film).
   for (const w of body.windows) {
@@ -141,7 +145,9 @@ export function sideTexture(style: LiveryStyle, body: BodySpec, mirror: boolean,
   const nameV = (beltV + body.floor) / 2 + 0.04;
   const size = Math.min((beltV - body.floor) * PPM * 0.72, 210);
   const midU = body.length * (body.kind === "bus" ? 0.45 : 0.42);
-  if (level === 0) {
+  if (style.wrap) {
+    if (headline) drawWrapHeadline(wrapCanvas, style.sideText, headline, size * 1.08);
+  } else if (level === 0) {
     g.font = `italic 800 ${size}px ${displayFont()}`;
     g.textAlign = "center";
     g.textBaseline = "middle";
@@ -537,7 +543,9 @@ export function rearTexture(style: LiveryStyle, body: BodySpec, seed: number) {
 
   g.fillStyle = style.base;
   g.fillRect(0, 0, W, H);
-  if (level >= 1) sprayArt(g, W, H, [a1, a2, a3, style.glow], rng, level === 1 ? 0.3 : 0.6);
+  if (style.wrap) {
+    drawWrap({ g, W, H, beltY: Y(body.rearWindow.v0), floorY: H, at: (f) => f * W, mirror: false, rng, rear: true }, style.wrap, style);
+  } else if (level >= 1) sprayArt(g, W, H, [a1, a2, a3, style.glow], rng, level === 1 ? 0.3 : 0.6);
   else {
     [a1, a2, a3].forEach((col, i) => {
       g.fillStyle = col;
@@ -700,6 +708,20 @@ export function noseTexture(style: LiveryStyle, body: BodySpec) {
 /** Sticker strip along the top of the windscreen, with the matatu's name. */
 export function windscreenStripTexture(style: LiveryStyle) {
   const { c, g } = canvas(512, 64);
+  if (style.visorText) {
+    // Dark tint band with the name lit in yellow, like the showroom matatus.
+    g.fillStyle = "#07080c";
+    g.fillRect(0, 0, 512, 64);
+    g.font = `italic 900 48px ${displayFont()}`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.shadowColor = "#ffd21f";
+    g.shadowBlur = 14;
+    g.fillStyle = "#ffe14a";
+    g.fillText(style.visorText, 256, 35, 470);
+    g.shadowBlur = 0;
+    return texture(c);
+  }
   const grd = g.createLinearGradient(0, 0, 512, 0);
   grd.addColorStop(0, style.accents[0]);
   grd.addColorStop(1, style.accents[1]);
