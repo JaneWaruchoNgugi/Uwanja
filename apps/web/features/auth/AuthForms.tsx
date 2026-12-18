@@ -26,15 +26,16 @@ function useRedirectWhenReady() {
 }
 
 function GoogleButton({ onError }: { onError: (m: string) => void }) {
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, status } = useAuth();
   const [busy, setBusy] = useState(false);
+  const working = busy || status === "bootstrapping";
   return (
     <Button
       type="button"
       variant="outline"
       size="lg"
       className="w-full"
-      disabled={busy}
+      disabled={working}
       onClick={async () => {
         setBusy(true);
         try {
@@ -46,11 +47,40 @@ function GoogleButton({ onError }: { onError: (m: string) => void }) {
         }
       }}
     >
-      <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
+      {working ? <Loader2 className="animate-spin" /> : <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
         <path fill="#EA4335" d="M12 10.2v3.9h5.5c-.2 1.3-1.6 3.8-5.5 3.8-3.3 0-6-2.7-6-6.1s2.7-6.1 6-6.1c1.9 0 3.2.8 3.9 1.5l2.7-2.6C16.9 2.9 14.7 2 12 2 6.5 2 2 6.5 2 12s4.5 10 10 10c5.8 0 9.6-4.1 9.6-9.8 0-.7-.1-1.2-.2-1.7z" />
-      </svg>
+      </svg>}
       Continue with Google
     </Button>
+  );
+}
+
+/** Shown when sign-in worked but the account could not be loaded, so the page never sits silently. */
+function AccountSetupError() {
+  const { status, error, retryBootstrap, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  if (status !== "error") return null;
+  return (
+    <div role="alert" data-testid="auth-setup-error" className="mb-6 space-y-3 rounded-md border border-signal/40 bg-signal/10 p-4 text-sm">
+      <p className="font-semibold text-ink">We couldn&apos;t load your account</p>
+      <p className="text-ink-muted">{error ?? "Something went wrong while setting up your profile."}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            await retryBootstrap();
+            setBusy(false);
+          }}
+        >
+          {busy && <Loader2 className="animate-spin" />} Try again
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => void signOut()}>
+          Sign out
+        </Button>
+      </div>
+    </div>
   );
 }
 
@@ -95,6 +125,7 @@ export function LoginForm() {
 
   return (
     <div>
+      <AccountSetupError />
       <GoogleButton onError={setError} />
       <Divider />
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
@@ -181,6 +212,7 @@ export function RegisterForm() {
 
   return (
     <div>
+      <AccountSetupError />
       <GoogleButton onError={setError} />
       <Divider />
       <form onSubmit={onSubmit} className="space-y-3" noValidate>

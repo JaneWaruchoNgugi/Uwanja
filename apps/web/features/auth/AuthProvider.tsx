@@ -15,7 +15,7 @@ import { doc, onSnapshot, serverTimestamp, updateDoc } from "firebase/firestore"
 import type { InventoryRoot, UserProfile, Wallet } from "@uwanja/shared-types";
 import { firebaseClient } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
-import { api } from "@/lib/api/client";
+import { api, ApiRequestError } from "@/lib/api/client";
 
 type Status = "loading" | "signed-out" | "bootstrapping" | "ready" | "error" | "unconfigured";
 
@@ -58,6 +58,26 @@ export function authErrorMessage(err: unknown): string {
   return map[code] ?? (err instanceof Error ? err.message : "Something went wrong.");
 }
 
+/**
+ * Plain-language copy for failures after sign-in succeeded (profile setup or the live profile listener),
+ * naming the deployment step that fixes it.
+ */
+export function setupErrorMessage(err: unknown): string {
+  if (err instanceof ApiRequestError) {
+    if (err.code === "server_not_configured")
+      return "You're signed in, but the server can't create your profile yet: its Firebase Admin credentials (FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY) aren't set on this deployment.";
+    if (err.code === "rate_limited") return "Too many attempts to set up your profile. Wait a few minutes and try again.";
+    return err.message;
+  }
+  const code = (err as { code?: string })?.code ?? "";
+  if (code === "permission-denied")
+    return "You're signed in, but the database refused to load your profile. The Firestore security rules may not be deployed yet.";
+  if (code === "failed-precondition" || code === "not-found")
+    return "You're signed in, but the Firestore database for this project isn't set up yet.";
+  if (code === "unavailable") return "You're signed in, but the database can't be reached. Check your connection and try again.";
+  return err instanceof Error ? err.message : "Something went wrong while setting up your profile.";
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>(isFirebaseConfigured ? "loading" : "unconfigured");
   const [user, setUser] = useState<User | null>(null);
@@ -75,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await api("/api/profile/bootstrap", { body: pendingUsername.current ?? {} });
       pendingUsername.current = null;
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not set up your profile.");
+      setError(setupErrorMessage(e));
       setStatus("error");
     }
   }, []);
@@ -117,7 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setStatus("ready");
         },
         (e) => {
-          setError(e.message);
+          setError(setupErrorMessage(e));
           setStatus("error");
         },
       ),
