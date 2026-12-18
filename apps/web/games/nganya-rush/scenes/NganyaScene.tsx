@@ -3,13 +3,15 @@
 import { useMemo, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Physics } from "@react-three/rapier";
+import { Environment, Lightformer } from "@react-three/drei";
 import * as THREE from "three";
 import type { QualitySettings } from "@/games/engine/PerformanceManager";
 import { RuntimeContext, useRuntime } from "../context";
 import type { NganyaRuntime } from "../runtime";
 import { Highway } from "../environments/Highway";
 import { City } from "../environments/City";
-import { Sky } from "../environments/Sky";
+import { Sky, SUN_DIR } from "../environments/Sky";
+import { Landmarks } from "../environments/Landmarks";
 import { PlayerMatatu } from "../vehicles/PlayerMatatu";
 import { Traffic } from "../traffic/Traffic";
 import { Stops } from "../passengers/Stops";
@@ -35,18 +37,29 @@ export function NganyaScene({ rt, quality, paused, player, onCountdownDone }: Sc
       camera={{ fov: 62, near: 0.3, far: 1400, position: [0, 4, 9] }}
       onCreated={({ gl }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.1;
+        gl.toneMappingExposure = 1.05;
       }}
       aria-label="Nganya Rush game view"
       data-testid="nganya-canvas"
     >
       <RuntimeContext value={rt}>
-        <color attach="background" args={["#0b0718"]} />
-        <fogExp2 attach="fog" args={["#2a1840", 0.0028]} />
-        <hemisphereLight args={["#9d86f0", "#2a2230", 1.25]} />
-        <ambientLight intensity={0.35} color="#ffe6cc" />
-        <Moonlight shadows={quality.shadows} mapSize={quality.shadowMapSize} />
+        <color attach="background" args={["#3a2050"]} />
+        <fogExp2 attach="fog" args={["#8a4a78", 0.0026]} />
+        <hemisphereLight args={["#ffb79a", "#3a2a48", 1.3]} />
+        <ambientLight intensity={0.3} color="#ffd9c0" />
+        {/* Fill from behind the camera so the back of the matatu reads. */}
+        <directionalLight position={[8, 14, 30]} intensity={0.9} color="#c7b4ff" />
+        <SunLight shadows={quality.shadows} mapSize={quality.shadowMapSize} />
+        <Environment frames={1} resolution={128}>
+          <color attach="background" args={["#4a2a62"]} />
+          {/* Sunset sky reflected in the wet road and the paintwork. */}
+          <Lightformer form="rect" intensity={2.6} color="#ff9a52" position={[-8, 1.5, -40]} scale={[80, 6, 1]} />
+          <Lightformer form="rect" intensity={1.6} color="#ff5fa2" position={[30, 6, -30]} rotation-y={-0.8} scale={[50, 10, 1]} />
+          <Lightformer form="rect" intensity={1.2} color="#8a6cff" position={[0, 40, 0]} rotation-x={Math.PI / 2} scale={[80, 80, 1]} />
+          <Lightformer form="circle" intensity={5} color="#ffd9a0" position={[-12, 4, -45]} scale={6} />
+        </Environment>
         <Sky />
+        <Landmarks />
         <Physics timeStep={1 / 60} paused={paused} interpolate updatePriority={-50} gravity={[0, -20, 0]}>
           <Highway />
           <PlayerMatatu />
@@ -67,8 +80,8 @@ export function NganyaScene({ rt, quality, paused, player, onCountdownDone }: Sc
   );
 }
 
-/** Moonlight that travels with the car so its shadow camera stays small and sharp. */
-function Moonlight({ shadows, mapSize }: { shadows: boolean; mapSize: number }) {
+/** Low sunset sun that travels with the car so its shadow camera stays small and sharp. */
+function SunLight({ shadows, mapSize }: { shadows: boolean; mapSize: number }) {
   const rt = useRuntime();
   const light = useRef<THREE.DirectionalLight>(null);
   const target = useMemo(() => new THREE.Object3D(), []);
@@ -76,7 +89,7 @@ function Moonlight({ shadows, mapSize }: { shadows: boolean; mapSize: number }) 
     const l = light.current;
     if (!l) return;
     target.position.set(0, 0, rt.car.z - 20);
-    l.position.set(-30, 60, rt.car.z + 10);
+    l.position.set(SUN_DIR.x * 70, 26, rt.car.z + SUN_DIR.z * 70);
     l.target = target;
     target.updateMatrixWorld();
   });
@@ -85,8 +98,8 @@ function Moonlight({ shadows, mapSize }: { shadows: boolean; mapSize: number }) 
       <primitive object={target} />
       <directionalLight
         ref={light}
-        color="#b8c4ff"
-        intensity={1.3}
+        color="#ffc08a"
+        intensity={2.2}
         castShadow={shadows}
         shadow-mapSize={[mapSize, mapSize]}
         shadow-camera-left={-30}

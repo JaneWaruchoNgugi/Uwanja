@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { CuboidCollider, RigidBody, useAfterPhysicsStep, useBeforePhysicsStep, type RapierRigidBody, type CollisionEnterPayload } from "@react-three/rapier";
 import { laneX } from "@uwanja/game-sdk";
 import { useRuntime } from "../context";
-import { stepHandling } from "../physics/handling";
+import { NITRO, stepHandling } from "../physics/handling";
 import { stepRun } from "../systems/gameplay";
 import { applyFeedback, crash } from "../systems/feedback";
 import { Matatu, MATATU } from "./Matatu";
@@ -49,7 +49,13 @@ export function PlayerMatatu() {
       vz *= 0.35;
       rt.crashSlowdown = false;
     }
-    const out = stepHandling(input, vx, vz, rt.car.heading, dt);
+    const boosting = running && rt.nitroBurning;
+    if (boosting) {
+      rt.nitro = Math.max(0, rt.nitro - dt / NITRO.burnSeconds);
+      if (rt.nitro <= 0) rt.nitroBurning = false;
+    }
+    const out = stepHandling(input, vx, vz, rt.car.heading, dt, boosting);
+    if (running && out.drifting) rt.addNitro(dt * NITRO.perDriftSecond);
     if (!running) {
       out.vx = 0;
       out.vz = 0;
@@ -63,6 +69,7 @@ export function PlayerMatatu() {
     rt.car.slip = out.slip;
     rt.car.drifting = running && out.drifting;
     rt.car.braking = input.brake > 0 || input.handbrake;
+    rt.car.boosting = boosting;
   });
 
   useAfterPhysicsStep((world) => {
@@ -108,7 +115,7 @@ export function PlayerMatatu() {
     }
   };
 
-  const telemetry = () => ({ speed: rt.car.speed, braking: rt.car.braking, drifting: rt.car.drifting, steer: rt.input.steer });
+  const telemetry = () => ({ speed: rt.car.speed, braking: rt.car.braking, drifting: rt.car.drifting, steer: rt.input.steer, boosting: rt.car.boosting });
 
   return (
     <RigidBody
@@ -130,7 +137,7 @@ export function PlayerMatatu() {
           rt.playerObject = g;
         }}
       >
-        <Matatu livery={rt.livery} telemetry={telemetry} />
+        <Matatu livery={rt.livery} telemetry={telemetry} player />
       </group>
       <primitive object={headTarget} />
       <spotLight ref={spot} position={[0, 1.2, -2.8]} angle={0.5} penumbra={0.6} distance={70} intensity={60} decay={1.4} color="#fff2d0" />

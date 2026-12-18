@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
 import { useRuntime } from "../context";
-import { DECK_HALF_WIDTH, glowTexture, roadTexture } from "./textures";
+import { DECK_HALF_WIDTH, glowTexture, hazardTexture, roadTexture } from "./textures";
 
 export const ROAD_START = 60;
 export const GROUND_Y = -14;
@@ -17,7 +17,7 @@ export function roadSpan(length: number) {
 }
 
 /**
- * The elevated expressway: textured deck, jersey barriers with amber
+ * The elevated expressway: wet textured deck, yellow-and-black jersey barriers with amber
  * reflectors, concrete piers down to the city, streetlights with light pools.
  * Physics: one road slab and two barrier walls, all fixed.
  */
@@ -26,10 +26,12 @@ export function Highway() {
   const span = roadSpan(rt.layout.length);
   const road = useMemo(() => roadTexture(span.len), [span.len]);
   const glow = useMemo(() => glowTexture(), []);
+  const hazard = useMemo(() => hazardTexture(span.len), [span.len]);
   useEffect(() => () => {
     road.dispose();
     glow.dispose();
-  }, [road, glow]);
+    hazard.dispose();
+  }, [road, glow, hazard]);
 
   const lampSpacing = 36;
   const lamps = Math.ceil(span.len / lampSpacing);
@@ -52,7 +54,8 @@ export function Highway() {
       {/* Deck surface and slab. */}
       <mesh rotation-x={-Math.PI / 2} position={[0, 0, span.mid]} receiveShadow>
         <planeGeometry args={[DECK_HALF_WIDTH * 2, span.len]} />
-        <meshStandardMaterial map={road} roughness={0.72} metalness={0.05} />
+        {/* Wet tarmac after an afternoon shower: glossy, so the sunset and the lights reflect. */}
+        <meshStandardMaterial map={road} roughness={0.32} metalness={0.25} envMapIntensity={1.4} />
       </mesh>
       <mesh position={[0, -0.9, span.mid]}>
         <boxGeometry args={[DECK_HALF_WIDTH * 2 + 0.6, 1.75, span.len]} />
@@ -64,7 +67,7 @@ export function Highway() {
         <group key={s} position={[s * BARRIER_X, 0, span.mid]}>
           <mesh position={[0, 0.45, 0]} receiveShadow castShadow={rt.quality.shadows}>
             <boxGeometry args={[0.6, 0.9, span.len]} />
-            <meshStandardMaterial color="#9b9d9a" roughness={0.85} />
+            <meshStandardMaterial map={hazard} roughness={0.6} />
           </mesh>
           <mesh position={[-s * 0.31, 0.62, 0]}>
             <boxGeometry args={[0.02, 0.06, span.len]} />

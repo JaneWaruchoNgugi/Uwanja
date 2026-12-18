@@ -18,8 +18,8 @@ export function ChaseCamera() {
     else v.car.set(rt.car.x, 0, rt.car.z);
     const h = rt.car.heading * 0.55;
     const speed01 = Math.min(1, Math.max(0, rt.car.speed) / NGANYA.topSpeed);
-    const back = 9 + speed01 * 1.6;
-    v.want.set(v.car.x + Math.sin(h) * back, 4.4 + speed01 * 0.3, v.car.z + Math.cos(h) * back);
+    const back = 7.8 + speed01 * 1.4;
+    v.want.set(v.car.x + Math.sin(h) * back, 4.0 + speed01 * 0.3, v.car.z + Math.cos(h) * back);
     v.look.set(v.car.x - Math.sin(rt.car.heading) * 14, 1.2, v.car.z - Math.cos(rt.car.heading) * 14);
     if (!v.init) {
       camera.position.copy(v.want);
