@@ -7,3 +7,7 @@ onlyBuiltDependencies:
   - sharp
   - esbuild
   - protobufjs
+overrides:
+  # firebase-admin 14 pulls jwks-rsa 4, which require()s the ESM-only jose 6 and
+  # crashes on runtimes without require(esm) (Vercel). jwks-rsa 3 uses CommonJS jose 4.
+  jwks-rsa: 3.2.2
