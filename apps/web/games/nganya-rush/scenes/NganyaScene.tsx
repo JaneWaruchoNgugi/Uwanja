@@ -12,6 +12,7 @@ import { Highway } from "../environments/Highway";
 import { City } from "../environments/City";
 import { Sky, SUN_DIR } from "../environments/Sky";
 import { Landmarks } from "../environments/Landmarks";
+import { Greenery } from "../environments/Greenery";
 import { PlayerMatatu } from "../vehicles/PlayerMatatu";
 import { Traffic } from "../traffic/Traffic";
 import { Stops } from "../passengers/Stops";
@@ -60,6 +61,7 @@ export function NganyaScene({ rt, quality, paused, player, onCountdownDone }: Sc
         </Environment>
         <Sky />
         <Landmarks />
+        <Greenery />
         <Physics timeStep={1 / 60} paused={paused} interpolate updatePriority={-50} gravity={[0, -20, 0]}>
           <Highway />
           <PlayerMatatu />

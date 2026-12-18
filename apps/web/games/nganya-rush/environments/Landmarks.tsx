@@ -15,7 +15,7 @@ const SIGNS: string[][] = [
 /**
  * Road furniture that makes it read as a Nairobi expressway: green overhead
  * direction gantries and the older highway running alongside on the right,
- * on its own flyover.
+ * up on its own flyover.
  */
 export function Landmarks() {
   const rt = useRuntime();
@@ -58,7 +58,7 @@ export function Landmarks() {
 }
 
 const X = 34;
-const Y = -3;
+const Y = 6.5;
 
 /** The old highway on the right: a lower deck on round piers, with its own lights. */
 function Flyover({ span, hazard }: { span: ReturnType<typeof roadSpan>; hazard: THREE.Texture }) {

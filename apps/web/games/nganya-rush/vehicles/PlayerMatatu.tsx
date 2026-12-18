@@ -8,7 +8,7 @@ import { useRuntime } from "../context";
 import { NITRO, stepHandling } from "../physics/handling";
 import { stepRun } from "../systems/gameplay";
 import { applyFeedback, crash } from "../systems/feedback";
-import { Matatu, MATATU } from "./Matatu";
+import { Matatu, matatuDims } from "./Matatu";
 
 const START_X = laneX(1);
 const IDLE = { throttle: 0, brake: 0, steer: 0, handbrake: false };
@@ -115,6 +115,7 @@ export function PlayerMatatu() {
     }
   };
 
+  const dims = matatuDims(rt.livery);
   const telemetry = () => ({ speed: rt.car.speed, braking: rt.car.braking, drifting: rt.car.drifting, steer: rt.input.steer, boosting: rt.car.boosting });
 
   return (
@@ -131,7 +132,7 @@ export function PlayerMatatu() {
       linearDamping={0}
       onCollisionEnter={onCollision}
     >
-      <CuboidCollider args={[MATATU.width / 2, MATATU.height / 2, MATATU.length / 2]} position={[0, MATATU.height / 2 + 0.08, 0]} friction={0} restitution={0.15} mass={2.4} />
+      <CuboidCollider args={[dims.width / 2, dims.height / 2, dims.length / 2]} position={[0, dims.height / 2 + 0.08, 0]} friction={0} restitution={0.15} mass={2.4} />
       <group
         ref={(g) => {
           rt.playerObject = g;
