@@ -19,8 +19,12 @@ export interface RoundRecord {
   commitment: string;
   serverSeed: string;
   clientSeed: string;
-  bet: Bet | null;
+  /** Your bets on the round, one per bet slot. */
+  bets: (Bet | null)[];
 }
+
+/** You can have this many bets on one round, each cashed out on its own. */
+export const BET_SLOTS = 2;
 
 export interface HatariSnapshot {
   phase: RoundPhase;
@@ -31,6 +35,9 @@ export interface HatariSnapshot {
   bettingLeftMs: number;
   nextRoundMs: number;
   balance: number;
+  /** Bets in each slot. */
+  bets: (Bet | null)[];
+  /** The first slot's bet. */
   bet: Bet | null;
   commitment: string;
   clientSeed: string;
@@ -90,7 +97,7 @@ export class HatariRound {
   crashMs = 0;
   crashedAt = 0;
   balance: number;
-  bet: Bet | null = null;
+  bets: (Bet | null)[] = Array.from({ length: BET_SLOTS }, () => null);
   history: RoundRecord[] = [];
   private notice: HatariSnapshot["notice"] = null;
   private noticeId = 0;
@@ -123,7 +130,7 @@ export class HatariRound {
     this.commitment = await seedCommitment(this.serverSeed);
     this.crashPoint = await roundCrashPoint(this.serverSeed, this.clientSeed, this.nonce);
     if (!this.active) return;
-    this.bet = null;
+    this.bets = this.bets.map(() => null);
     this.phase = "betting";
     this.bettingEnds = now + HATARI.bettingMs;
     this.publish(now);
@@ -145,10 +152,10 @@ export class HatariRound {
     }
     if (this.phase === "running") {
       const t = now - this.runStart;
-      const auto = this.bet?.autoCashOut;
-      if (this.bet && this.bet.cashedAt === null && auto && auto < this.crashPoint && t >= msForMultiplier(auto)) {
-        this.settleCashOut(auto, now);
-      }
+      this.bets.forEach((bet, slot) => {
+        const auto = bet?.autoCashOut;
+        if (bet && bet.cashedAt === null && auto && auto < this.crashPoint && t >= msForMultiplier(auto)) this.settleCashOut(slot, auto, now);
+      });
       if (t >= this.crashMs) {
         this.crash(now);
         return true;
@@ -159,9 +166,15 @@ export class HatariRound {
     return false;
   }
 
-  placeBet(stake: number, autoCashOut: number | null, now: number): string | null {
+  /** The first slot's bet. */
+  get bet(): Bet | null {
+    return this.bets[0] ?? null;
+  }
+
+  placeBet(stake: number, autoCashOut: number | null, now: number, slot = 0): string | null {
     if (this.phase !== "betting") return "Bets open between rounds.";
-    if (this.bet) return "You already have a bet on this round.";
+    if (slot < 0 || slot >= BET_SLOTS) return "No such bet slot.";
+    if (this.bets[slot]) return "This slot already has a bet on this round.";
     const s = validStake(stake, this.balance);
     if (s === null) {
       if (stake > this.balance) return "Not enough demo KSh.";
@@ -169,35 +182,38 @@ export class HatariRound {
     }
     const auto = autoCashOut !== null && Number.isFinite(autoCashOut) && autoCashOut >= 1.01 ? Math.floor(autoCashOut * 100) / 100 : null;
     this.balance -= s;
-    this.bet = { stake: s, autoCashOut: auto, cashedAt: null, payout: null };
+    this.bets[slot] = { stake: s, autoCashOut: auto, cashedAt: null, payout: null };
     this.wallet.save(this.balance);
     this.publish(now);
     return null;
   }
 
-  cancelBet(now: number) {
-    if (this.phase !== "betting" || !this.bet) return;
-    this.balance += this.bet.stake;
-    this.bet = null;
+  cancelBet(now: number, slot = 0) {
+    const bet = this.bets[slot];
+    if (this.phase !== "betting" || !bet) return;
+    this.balance += bet.stake;
+    this.bets[slot] = null;
     this.wallet.save(this.balance);
     this.publish(now);
   }
 
-  cashOut(now: number) {
+  cashOut(now: number, slot = 0) {
     // Settle the clock first: a press that arrives after the crash point loses.
-    if (this.tick(now) || this.phase !== "running" || !this.bet || this.bet.cashedAt !== null) return;
-    this.settleCashOut(multiplierAt(now - this.runStart), now);
+    if (this.tick(now) || this.phase !== "running") return;
+    const bet = this.bets[slot];
+    if (!bet || bet.cashedAt !== null) return;
+    this.settleCashOut(slot, multiplierAt(now - this.runStart), now);
   }
 
   resetBalance(now: number) {
-    if (this.bet && this.bet.payout === null) return;
+    if (this.bets.some((b) => b && b.payout === null)) return;
     this.balance = HATARI.demoStartBalance;
     this.wallet.save(this.balance);
     this.publish(now);
   }
 
-  private settleCashOut(at: number, now: number) {
-    const bet = this.bet!;
+  private settleCashOut(slot: number, at: number, now: number) {
+    const bet = this.bets[slot]!;
     bet.cashedAt = at;
     bet.payout = settleBet(bet.stake, at, this.crashPoint);
     this.balance += bet.payout;
@@ -209,12 +225,11 @@ export class HatariRound {
   private crash(now: number) {
     this.phase = "crashed";
     this.crashedAt = now;
-    if (this.bet && this.bet.cashedAt === null) {
-      this.bet.payout = 0;
-      this.say(`Ajali! Lost KSh ${this.bet.stake.toLocaleString("en-KE")}`, "loss");
-    }
+    const lost = this.bets.filter((b): b is Bet => !!b && b.cashedAt === null);
+    for (const b of lost) b.payout = 0;
+    if (lost.length) this.say(`Ajali! Lost KSh ${lost.reduce((n, b) => n + b.stake, 0).toLocaleString("en-KE")}`, "loss");
     this.history = [
-      { nonce: this.nonce, crash: this.crashPoint, commitment: this.commitment, serverSeed: this.serverSeed, clientSeed: this.clientSeed, bet: this.bet },
+      { nonce: this.nonce, crash: this.crashPoint, commitment: this.commitment, serverSeed: this.serverSeed, clientSeed: this.clientSeed, bets: this.bets.map((b) => (b ? { ...b } : null)) },
       ...this.history,
     ].slice(0, HISTORY);
     this.publish(now);
@@ -248,6 +263,7 @@ export class HatariRound {
       bettingLeftMs: this.phase === "betting" ? Math.max(0, this.bettingEnds - now) : 0,
       nextRoundMs: crashed ? Math.max(0, HATARI.crashPauseMs - (now - this.crashedAt)) : 0,
       balance: this.balance,
+      bets: this.bets.map((b) => (b ? { ...b } : null)),
       bet: this.bet ? { ...this.bet } : null,
       commitment: this.commitment,
       clientSeed: this.clientSeed,

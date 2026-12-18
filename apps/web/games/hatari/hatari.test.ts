@@ -31,6 +31,26 @@ describe("HatariRound", () => {
     expect(r.commitment).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it("takes two bets on one round and settles each on its own", async () => {
+    const r = new HatariRound(new DemoWallet("t"));
+    await r.start(0);
+    rigged(r, 3);
+    expect(r.placeBet(100, null, 0, 0)).toBeNull();
+    expect(r.placeBet(300, 1.5, 0, 1)).toBeNull();
+    expect(r.placeBet(50, null, 0, 1)).not.toBeNull();
+    expect(r.balance).toBe(HATARI.demoStartBalance - 400);
+    r.tick(HATARI.bettingMs);
+    // The second bet cashes out by itself at 1.5x; the first rides to the crash and loses.
+    r.tick(HATARI.bettingMs + msForMultiplier(1.5) + 1);
+    expect(r.bets[1]?.payout).toBe(450);
+    expect(r.bets[0]?.cashedAt).toBeNull();
+    r.tick(HATARI.bettingMs + msForMultiplier(3) + 1);
+    expect(r.phase).toBe("crashed");
+    expect(r.bets[0]?.payout).toBe(0);
+    expect(r.balance).toBe(HATARI.demoStartBalance - 400 + 450);
+    expect(r.history[0]?.bets.map((b) => b?.payout)).toEqual([0, 450]);
+  });
+
   it("pays a cash-out before the crash and keeps the balance", async () => {
     const r = new HatariRound(new DemoWallet("t"));
     await r.start(0);
@@ -88,10 +108,17 @@ describe("self-driving matatu", () => {
     expect(s.passengers).toBe(firstStage);
     const dt = 1 / 30;
     let pickups = 0;
-    for (let t = 0; t < 30; t += dt) {
+    let stoppedWithDoorOpen = false;
+    for (let t = 0; t < 40; t += dt) {
       for (const e of stepDrive(s, dt, t)) if (e.kind === "pickup") pickups += e.count;
       expect(Math.abs(s.x)).toBeLessThanOrEqual(DRIVE.barrierX);
+      if (s.door >= 1) {
+        // The door only opens at a standstill.
+        expect(s.speed).toBe(0);
+        stoppedWithDoorOpen = true;
+      }
     }
+    expect(stoppedWithDoorOpen).toBe(true);
     expect(s.d).toBeGreaterThan(500);
     expect(pickups).toBeGreaterThan(0);
     expect(s.passengers).toBe(firstStage + pickups);

@@ -5,8 +5,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { liveryStyle } from "@uwanja/economy";
 import { glowTexture } from "../environments/textures";
-import { bodyFor, type BodySpec } from "./bodies";
-import { detailLevel, emojiVisorTexture, noseTexture, rearTexture, sideTexture, windscreenStripTexture } from "./nganyaArt";
+import { bodyFor, doorRect, type BodySpec } from "./bodies";
+import { detailLevel, doorwayTexture, emojiVisorTexture, noseTexture, rearTexture, sideTexture, windscreenStripTexture } from "./nganyaArt";
 
 /** Van dimensions, kept for callers that only need a typical matatu size. */
 export const MATATU = { width: 2.0, height: 2.2, length: 5.0, wheelRadius: 0.36, rideHeight: 0.0 } as const;
@@ -45,6 +45,11 @@ interface MatatuProps {
   player?: boolean;
   /** Varies the art between matatus that share a livery. */
   seed?: number;
+  /**
+   * How far the kerbside sliding door is open, 0 shut to 1 fully back, read
+   * every frame. Without it the door is painted on and never moves.
+   */
+  door?: () => number;
 }
 
 /**
@@ -55,7 +60,7 @@ interface MatatuProps {
  * a roof sound system, legendary ones roof light bars and an emoji LED visor.
  * Origin sits on the road, facing -Z.
  */
-export function Matatu({ livery, ghost = false, telemetry, underglow = true, player = false, seed = 0 }: MatatuProps) {
+export function Matatu({ livery, ghost = false, telemetry, underglow = true, player = false, seed = 0, door }: MatatuProps) {
   const style = liveryStyle(livery);
   const body = bodyFor(style.body);
   const level = detailLevel(style);
@@ -65,6 +70,9 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
   const glowMat = useRef<THREE.MeshBasicMaterial>(null);
   const flames = useRef<THREE.Group>(null);
   const leds = useRef<THREE.InstancedMesh>(null);
+  const doorPanel = useRef<THREE.Group>(null);
+  const doorway = useRef<THREE.Mesh>(null);
+  const hasDoor = !!door;
 
   const L = noseU(body);
   const W = body.width;
@@ -132,6 +140,24 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
     const flame = keep(new THREE.ConeGeometry(0.16, 1.1, 12, 1, true));
     const ledDot = keep(new THREE.BoxGeometry(0.09, 0.07, 0.05));
 
+    // Kerbside sliding door: a panel cut from the left skin, so its art lines up
+    // with the body around it, and the lit interior behind it.
+    let doorGeo: THREE.PlaneGeometry | null = null;
+    let doorwayGeo: THREE.PlaneGeometry | null = null;
+    let doorwayMat: THREE.MeshStandardMaterial | null = null;
+    if (hasDoor) {
+      const d = doorRect(body);
+      doorGeo = keep(new THREE.PlaneGeometry(d.u1 - d.u0, d.v1 - d.v0));
+      // Profile-unit UVs (s = L - u across, v up), as on the left skin.
+      const uv = doorGeo.attributes.uv as THREE.BufferAttribute;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) > 0.5 ? L - d.u0 : L - d.u1, uv.getY(i) > 0.5 ? d.v1 : d.v0);
+      uv.needsUpdate = true;
+      doorGeo.rotateY(-Math.PI / 2);
+      doorwayGeo = keep(new THREE.PlaneGeometry(d.u1 - d.u0, d.v1 - d.v0).rotateY(-Math.PI / 2));
+      const t = keep(doorwayTexture(style));
+      doorwayMat = std({ map: t, emissiveMap: t, emissive: new THREE.Color("#ffffff"), emissiveIntensity: 0.35, roughness: 0.8 });
+    }
+
     return {
       disposables,
       shell,
@@ -166,8 +192,11 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
       cone,
       flame,
       ledDot,
+      doorGeo,
+      doorwayGeo,
+      doorwayMat,
     };
-  }, [style, body, livery, ghost, seed, level, L, W]);
+  }, [style, body, livery, ghost, seed, level, L, W, hasDoor]);
 
   useEffect(() => () => a.disposables.forEach((d) => d.dispose()), [a]);
 
@@ -187,7 +216,20 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
     m.instanceMatrix.needsUpdate = true;
   }, [ledSpots]);
 
+  const dr = doorRect(body);
+  const doorW = dr.u1 - dr.u0;
+  const doorZ = L / 2 - (dr.u0 + dr.u1) / 2;
+
   useFrame((state, dt) => {
+    if (door && doorPanel.current) {
+      // Pops out from the body first, then slides back along its rail.
+      const k = Math.max(0, Math.min(1, door()));
+      const out = Math.min(1, k / 0.22);
+      const slide = Math.max(0, (k - 0.22) / 0.78);
+      const eased = slide * slide * (3 - 2 * slide);
+      doorPanel.current.position.set(-W / 2 - 0.012 - out * 0.075, (dr.v0 + dr.v1) / 2, doorZ + eased * doorW * 0.94);
+      if (doorway.current) doorway.current.visible = k > 0.005;
+    }
     if (!telemetry) return;
     const s = telemetry();
     const spin = (s.speed / body.wheelRadius) * dt;
@@ -225,6 +267,16 @@ export function Matatu({ livery, ghost = false, telemetry, underglow = true, pla
       <mesh geometry={a.shell} material={a.paint} castShadow={ghostCast} receiveShadow />
       <mesh geometry={a.right} material={a.rightMat} />
       <mesh geometry={a.left} material={a.leftMat} />
+      {a.doorGeo && a.doorwayGeo && a.doorwayMat && (
+        <>
+          <mesh ref={doorway} geometry={a.doorwayGeo} material={a.doorwayMat} position={[-W / 2 - 0.008, (dr.v0 + dr.v1) / 2, doorZ]} visible={false} />
+          <group ref={doorPanel} position={[-W / 2 - 0.012, (dr.v0 + dr.v1) / 2, doorZ]}>
+            <mesh geometry={a.doorGeo} material={a.leftMat} />
+            {/* The panel's edge and its runner, seen once it stands off the body. */}
+            <mesh geometry={a.box} material={a.black} position={[0.03, 0, 0]} scale={[0.05, dr.v1 - dr.v0 - 0.02, doorW - 0.02]} />
+          </group>
+        </>
+      )}
       {/* Rear panel and nose. */}
       <mesh geometry={a.plane} material={a.rearMat} position={[0, (rearTop + body.floor) / 2, L / 2 + 0.075]} scale={[W - 0.04, rearTop - body.floor, 1]} />
       <mesh geometry={a.plane} material={a.noseMat} position={[0, (body.nose.v0 + body.nose.v1) / 2, -L / 2 - 0.075]} rotation-y={Math.PI} scale={[W - 0.04, body.nose.v1 - body.nose.v0, 1]} />
