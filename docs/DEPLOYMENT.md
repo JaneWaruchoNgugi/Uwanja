@@ -29,6 +29,9 @@
 - Import the GitHub repository. Set **Root Directory** to `apps/web`; Vercel
   detects Next.js and pnpm. Keep "Include files outside the root directory" on
   (the app uses the workspace packages).
+- Node.js must be 22.x or newer. `apps/web/package.json` pins `"engines": { "node": "22.x" }`,
+  which overrides the project's Node setting. On Node 20 the server crashes with
+  `ERR_REQUIRE_ESM` from `jwks-rsa`/`jose`, because firebase-admin's dependencies are ESM-only.
 - Add every variable from `.env.example` for Production and Preview.
   `FIREBASE_PRIVATE_KEY` can be pasted with real line breaks or with `\n`.
 - Set `NEXT_PUBLIC_APP_URL` to the deployed origin.
