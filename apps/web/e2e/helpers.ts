@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { expect, type Page, type TestInfo } from "@playwright/test";
 
 export async function shot(page: Page, info: TestInfo, name: string) {
@@ -17,7 +18,8 @@ export async function registerPlayer(page: Page) {
   await page.fill("#username", id);
   await page.fill("#displayName", "E2E Driver");
   await page.fill("#email", `${id}@example.com`);
-  await page.fill("#password", "supersecret1");
+  // Throwaway account on the Auth emulator: a fresh random password per run, never a fixed one.
+  await page.fill("#password", randomBytes(12).toString("base64url"));
   await page.click("button[type=submit]");
   await page.waitForURL((u) => u.pathname === "/", { timeout: 60_000 });
   return id;
