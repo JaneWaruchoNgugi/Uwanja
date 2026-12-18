@@ -52,6 +52,24 @@ jobs:
           printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
           echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
 
+      - name: Check the service-account file
+        # Prints only non-secret fields, so a wrong paste is easy to spot.
+        run: |
+          node -e '
+            const fs = require("fs");
+            let sa;
+            try { sa = JSON.parse(fs.readFileSync(process.env.GOOGLE_APPLICATION_CREDENTIALS, "utf8")); }
+            catch { console.log("::error::FIREBASE_SERVICE_ACCOUNT is not valid JSON. Paste the whole downloaded .json file, from the first { to the last }."); process.exit(1); }
+            const missing = ["type", "project_id", "private_key", "client_email"].filter((k) => !sa[k]);
+            if (sa.type !== "service_account" || missing.length) {
+              console.log("::error::FIREBASE_SERVICE_ACCOUNT is not a service-account key file (missing: " + (missing.join(", ") || "type=service_account") + ").");
+              process.exit(1);
+            }
+            if (!sa.private_key.includes("BEGIN PRIVATE KEY")) { console.log("::error::private_key in the secret is damaged. Paste the downloaded file unchanged."); process.exit(1); }
+            console.log("Service account:", sa.client_email, "| project:", sa.project_id);
+            if (sa.project_id !== process.env.FIREBASE_PROJECT) { console.log("::error::The key belongs to project " + sa.project_id + ", not " + process.env.FIREBASE_PROJECT + "."); process.exit(1); }
+          '
+
       - name: Deploy
         working-directory: firebase
         run: npx --yes firebase-tools@16 deploy --non-interactive --project "$FIREBASE_PROJECT" --only "${{ inputs.targets }}"
