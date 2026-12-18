@@ -1,0 +1,58 @@
+# Project status
+
+_Last updated 18 December 2026 (branch `feat/uwanja-mvp`)._
+
+## What works
+
+| Area | State | How it was checked |
+| --- | --- | --- |
+| Monorepo (Next.js 16, TS strict, Tailwind 4, shadcn-style UI) | Done | `pnpm typecheck`, `pnpm lint`, `pnpm build` all pass |
+| Email/password sign-up, sign-in, sign-out, persistence, protected routes | Done | Playwright on the Auth emulator at 4 viewports |
+| Google sign-in | Built | Not tested: the emulator popup flow isn't automated yet |
+| Profile bootstrap (username, public profile, wallet with 250 Sh, inventory) | Done | e2e + rules tests |
+| Lobby matching the neon hub mockups (desktop and mobile) | Done | Screenshots at 1920, 1366, 768, 390 |
+| Wallet, ledger, transaction history (server-written only) | Done | Rules tests; e2e checks welcome credit |
+| Store and garage (6 liveries, Shillings or Gems), equip | Done | Manual run on emulators |
+| Leaderboards: all-time, today, this week, this month | Done | Written by a verified run in the full-run test |
+| **Nganya Rush** (Rapier physics, Nairobi expressway, traffic, coins, passenger stages, beat gates, drift zones, HUD, keyboard + touch, pause, quality presets) | Playable | Full run to the finish verified by the server: 10,270 points, +89 Sh; e2e drives, pauses and submits at 4 viewports |
+| Server-verified scoring, reward caps, anti-replay | Done | 15 validator tests, 4 gameplay tests incl. a full simulated run, 5 handling tests |
+| Live ghost players (RTDB, ~8 Hz) | Built | Writes checked by rules tests; not load-tested with many players |
+| Mara Guardians, Lamu Traders | Coming Soon pages + waitlist only | `/play/<id>` shows not-found (e2e) |
+| Tournaments | Information page only | — |
+| M-Pesa STK Push, Stripe Checkout (gem packs) | Code complete, sandbox-only | **Not tested against Daraja or Stripe**: no credentials yet. Unit tests cover phone, timestamp, password and callback parsing |
+| Security rules (Firestore, RTDB, Storage) | Done | 20/20 rules tests on the emulators |
+
+## Test results (last run)
+
+- Vitest: game-sdk 15/15, economy 5/5, web 14/14 (handling, gameplay, M-Pesa helpers).
+- Rules: 20/20 (Firestore, RTDB, Storage emulators).
+- Playwright: 24/24 across 1920×1080, 1366×768, 768×1024, 390×844.
+- `next build`: passes (33 routes).
+
+## Known limitations
+
+- **Not deployed.** No Vercel project or Firebase service account has been set up, so
+  server routes have only run against the emulators, not against `uwanja-740c3`.
+- **Payments untested end to end.** Needs Daraja sandbox and Stripe test keys.
+  Live payments are blocked by `PAYMENTS_LIVE_ENABLED`.
+- **App Check** is wired but needs a reCAPTCHA Enterprise site key before it can be enforced.
+- **Real-device performance is unmeasured.** Testing here used software WebGL (no GPU),
+  which runs at 5–10 fps. Presets and device detection are in place; tune them on real
+  phones and laptops.
+- **Placeholder lobby art.** Hero, card, banner and logo images were cropped from the
+  design mockups. Replace them with final art files.
+- No notification bell yet: there is no notification data to show.
+- Avatars are built from preset parts; image upload to Storage is allowed by the rules
+  but has no UI yet.
+- A run must be submitted within 16 minutes of starting it (session expiry), so a very
+  long pause makes a run unsubmittable.
+- Ghost players share one room (`highway-1`) with no matchmaking.
+- The equipped livery is read when the run loads; changing it mid-run applies next run.
+
+## Next steps
+
+1. Create the Vercel project and add env vars (see `docs/DEPLOYMENT.md`).
+2. Deploy rules and indexes to `uwanja-740c3`; add TTL on `rateLimits` and `rewardCaps`.
+3. Daraja sandbox and Stripe test mode, then an end-to-end purchase test.
+4. Real-device performance pass on mid-range Android phones.
+5. Final art, sound design review, then Mara Guardians design.

@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/*
+ * Uwanja design tokens.
+ * Dark green-black surfaces with neon green glow, following the mockups.
+ *   volt = play / primary / Shillings   gold = coins & highlights
+ *   violet = Kibo Gems & "Notify me"    signal = alerts
+ */
+@theme {
+  /* Palette sampled from the Uwanja Neon Gaming Hub mockups (docs/design). */
+  --color-night: #04100f;
+  --color-asphalt: #0a1a1b;
+  --color-raised: #112626;
+  --color-line: #1c3b34;
+  --color-ink: #f2f7f4;
+  --color-ink-muted: #9fb3ad;
+  --color-ink-faint: #627a73;
+  --color-volt: #3ee63a;
+  --color-volt-bright: #6dff4a;
+  --color-gold: #ffc928;
+  --color-gold-bright: #ffd95c;
+  --color-signal: #ff3b4e;
+  --color-sky: #4cc3ff;
+  --color-violet: #7b2ff7;
+  --color-violet-bright: #9a5cff;
+
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgb(62 230 58 / 0.08), transparent 60%),
+      var(--color-night);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "tnum";
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--color-volt) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-volt);
+    outline-offset: 2px;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  font-feature-settings: "tnum";
+}
+
+/* Neon panel: dark card with a green edge glow, as in the mockups. */
+@utility panel {
+  background: linear-gradient(180deg, rgb(17 38 38 / 0.9), rgb(8 22 22 / 0.95));
+  border: 1px solid rgb(62 230 58 / 0.22);
+  border-radius: 1rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.3);
+}
+
+@utility panel-glow {
+  border-color: rgb(62 230 58 / 0.55);
+  box-shadow: 0 0 22px rgb(62 230 58 / 0.18), inset 0 0 18px rgb(62 230 58 / 0.06);
+}
+
+@utility btn-neon {
+  background-image: linear-gradient(180deg, #74ff4f 0%, #2fd42b 55%, #1fae1f 100%);
+  color: #032108;
+  box-shadow: 0 0 22px rgb(62 230 58 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+
+@utility btn-violet {
+  background-image: linear-gradient(180deg, #9d5cff 0%, #7b2ff7 60%, #6420d9 100%);
+  color: #fff;
+  box-shadow: 0 0 18px rgb(123 47 247 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.3);
+}
+
+/* Matatu route board: amber LED dot-matrix look, used once per page at most. */
+@utility route-board {
+  background-color: #07090d;
+  background-image: radial-gradient(circle at center, rgb(255 255 255 / 0.035) 1px, transparent 1.2px);
+  background-size: 5px 5px;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.06),
+    inset 0 -18px 30px rgb(0 0 0 / 0.5);
+}
+
+@utility led-text {
+  color: var(--color-gold-bright);
+  text-shadow:
+    0 0 6px rgb(242 179 61 / 0.75),
+    0 0 22px rgb(242 179 61 / 0.35);
+}
+
+/* Shuka check band: used as a thin structural rule under the header. */
+@utility shuka-rule {
+  height: 4px;
+  background:
+    repeating-linear-gradient(90deg, var(--color-signal) 0 18px, #1b3a8a 18px 24px, var(--color-signal) 24px 30px, #0a0f1a 30px 34px);
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

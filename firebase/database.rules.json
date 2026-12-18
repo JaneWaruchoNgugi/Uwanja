@@ -1,0 +1,64 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "presence": {
+      "$gameId": {
+        ".validate": "$gameId.matches(/^[a-z0-9-]{2,32}$/)",
+        "$roomId": {
+          ".read": "auth != null",
+          ".validate": "$roomId.matches(/^[a-z0-9-]{2,32}$/)",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['username', 'online', 'joinedAt', 'lastSeen'])",
+            "username": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 24" },
+            "online": { ".validate": "newData.val() === true" },
+            "joinedAt": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "lastSeen": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+
+    "players": {
+      "$gameId": {
+        ".validate": "$gameId.matches(/^[a-z0-9-]{2,32}$/)",
+        "$roomId": {
+          ".read": "auth != null",
+          ".validate": "$roomId.matches(/^[a-z0-9-]{2,32}$/)",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['x', 'y', 'z', 'r', 'v', 't'])",
+            "x": { ".validate": "newData.isNumber() && newData.val() >= -50 && newData.val() <= 50" },
+            "y": { ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 50" },
+            "z": { ".validate": "newData.isNumber() && newData.val() >= -3200 && newData.val() <= 100" },
+            "r": { ".validate": "newData.isNumber() && newData.val() >= -7 && newData.val() <= 7" },
+            "v": { ".validate": "newData.isNumber() && newData.val() >= -20 && newData.val() <= 60" },
+            "t": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "livery": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "username": { ".validate": "newData.isString() && newData.val().length <= 24" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+
+    "rooms": {
+      "$gameId": {
+        "$roomId": {
+          ".read": "auth != null",
+          ".write": false
+        }
+      }
+    },
+
+    "liveLeaderboards": {
+      "$gameId": {
+        ".read": true,
+        ".write": false
+      }
+    }
+  }
+}
