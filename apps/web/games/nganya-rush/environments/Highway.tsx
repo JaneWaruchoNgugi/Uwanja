@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { CuboidCollider, RigidBody } from "@react-three/rapier";
-import { useRuntime } from "../context";
+import { useWorld } from "./world";
 import { DECK_HALF_WIDTH, glowTexture, hazardTexture, roadTexture } from "./textures";
 
 export const ROAD_START = 60;
@@ -23,8 +23,8 @@ export function roadSpan(length: number) {
  * Physics: one road slab and two barrier walls, all fixed.
  */
 export function Highway() {
-  const rt = useRuntime();
-  const span = roadSpan(rt.layout.length);
+  const world = useWorld();
+  const span = roadSpan(world.length);
   const road = useMemo(() => roadTexture(span.len), [span.len]);
   const glow = useMemo(() => glowTexture(), []);
   const hazard = useMemo(() => hazardTexture(span.len), [span.len]);
@@ -64,7 +64,7 @@ export function Highway() {
       {/* Jersey barriers with reflector strips. */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * BARRIER_X, 0, span.mid]}>
-          <mesh position={[0, 0.45, 0]} receiveShadow castShadow={rt.quality.shadows}>
+          <mesh position={[0, 0.45, 0]} receiveShadow castShadow={world.quality.shadows}>
             <boxGeometry args={[0.6, 0.9, span.len]} />
             <meshStandardMaterial map={hazard} roughness={0.6} />
           </mesh>

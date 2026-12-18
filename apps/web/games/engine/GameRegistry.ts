@@ -6,7 +6,7 @@ import { GAMES } from "./catalog";
  * manifest says "available" AND it has a module registered in PlayClient.
  * Coming Soon games are listed in the catalogue but never routed to /play.
  */
-export const PLAYABLE_IDS = ["nganya-rush"] as const;
+export const PLAYABLE_IDS = ["nganya-rush", "hatari"] as const;
 export type PlayableId = (typeof PLAYABLE_IDS)[number];
 
 export function playableGames(): GameManifest[] {

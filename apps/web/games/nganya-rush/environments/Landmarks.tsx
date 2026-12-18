@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useRuntime } from "../context";
+import { useWorld } from "./world";
 import { GROUND_Y, roadSpan } from "./Highway";
 import { DECK_HALF_WIDTH, directionSignTexture, hazardTexture } from "./textures";
 
@@ -18,8 +18,8 @@ const SIGNS: string[][] = [
  * up on its own flyover.
  */
 export function Landmarks() {
-  const rt = useRuntime();
-  const span = roadSpan(rt.layout.length);
+  const world = useWorld();
+  const span = roadSpan(world.length);
   const signs = useMemo(() => SIGNS.map((l) => directionSignTexture(l)), []);
   const hazard = useMemo(() => hazardTexture(span.len), [span.len]);
   useEffect(() => () => {
@@ -28,9 +28,9 @@ export function Landmarks() {
   }, [signs, hazard]);
   const gantries = useMemo(() => {
     const out: { z: number; i: number }[] = [];
-    for (let d = 70, i = 0; d < rt.layout.length; d += 540, i++) out.push({ z: -d, i: i % SIGNS.length });
+    for (let d = 70, i = 0; d < world.length; d += 540, i++) out.push({ z: -d, i: i % SIGNS.length });
     return out;
-  }, [rt.layout.length]);
+  }, [world.length]);
 
   return (
     <group>

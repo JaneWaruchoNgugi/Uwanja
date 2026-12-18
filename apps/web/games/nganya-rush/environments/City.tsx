@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { createRng } from "@uwanja/game-sdk";
-import { useRuntime } from "../context";
+import { useWorld } from "./world";
 import { GROUND_Y, roadSpan } from "./Highway";
 import { AD_COUNT, billboardTexture } from "./textures";
 
@@ -55,9 +55,9 @@ export function windowMaterial(opts: { color?: string; litColor?: string; densit
 
 /** Instanced city blocks on both sides of the expressway. */
 export function City() {
-  const rt = useRuntime();
-  const span = roadSpan(rt.layout.length);
-  const depth = rt.quality.cityDepth;
+  const world = useWorld();
+  const span = roadSpan(world.length);
+  const depth = world.quality.cityDepth;
   const material = useMemo(() => windowMaterial(), []);
   const roofMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#14161f", roughness: 0.9 }), []);
   useEffect(() => () => {
@@ -118,7 +118,7 @@ export function City() {
 
 /** Fictional adverts on gantries beside the road, lit from below. */
 function Billboards() {
-  const rt = useRuntime();
+  const world = useWorld();
   const textures = useMemo(() => Array.from({ length: AD_COUNT }, (_, i) => billboardTexture(i)), []);
   useEffect(() => () => textures.forEach((t) => t.dispose()), [textures]);
   const boards = useMemo(() => {
@@ -126,9 +126,9 @@ function Billboards() {
     let k = 0;
     // Uwanja and Kenya Gaming Universe open the run, then the rest rotate.
     const order = [3, 6, 0, 1, 5, 2, 4];
-    for (let d = 110; d < rt.layout.length + 200; d += 190) out.push({ z: -d, side: k % 2 ? 1 : -1, ad: order[k++ % order.length]! % AD_COUNT });
+    for (let d = 110; d < world.length + 200; d += 190) out.push({ z: -d, side: k % 2 ? 1 : -1, ad: order[k++ % order.length]! % AD_COUNT });
     return out;
-  }, [rt.layout.length]);
+  }, [world.length]);
   return (
     <>
       {boards.map((b) => (

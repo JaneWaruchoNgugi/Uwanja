@@ -7,16 +7,8 @@ import { createRng, laneX } from "@uwanja/game-sdk";
 import { CATALOG } from "@uwanja/economy";
 import { useRuntime } from "../context";
 import { Matatu, matatuDims } from "../vehicles/Matatu";
+import { PAINT, SIZES, type Kind } from "./kinds";
 
-type Kind = "saloon" | "pickup" | "bus" | "lorry" | "matatu";
-const SIZES: Record<Kind, [number, number, number]> = {
-  saloon: [1.9, 1.45, 4.5],
-  pickup: [2.0, 1.8, 5.2],
-  bus: [2.55, 3.1, 11],
-  lorry: [2.5, 3.2, 8.5],
-  matatu: [2.1, 2.2, 5.15],
-};
-const PAINT = ["#c9ccd1", "#1f2a44", "#8a1c1c", "#f2f2f2", "#2d5a3a", "#3a3a3a", "#d9a21b", "#4a6fa5"];
 const LANE_SPEED: [number, number][] = [
   [9, 13],
   [15, 20],
@@ -126,7 +118,7 @@ export function Traffic() {
 }
 
 /** Traffic nganyas cycle through every catalogue livery, buses included. */
-function liveryFor(i: number) {
+export function liveryFor(i: number) {
   return CATALOG[(i + 1) % CATALOG.length]!.itemId;
 }
 
@@ -157,7 +149,7 @@ function paintMat(color: string) {
 }
 
 /** Low-poly traffic: saloons, pickups, city buses and lorries. */
-function Vehicle({ kind, paint, castShadow }: { kind: Kind; paint: string; castShadow: boolean }) {
+export function Vehicle({ kind, paint, castShadow }: { kind: Kind; paint: string; castShadow: boolean }) {
   const s = shared();
   const [w, h, l] = SIZES[kind];
   const body = paintMat(kind === "bus" ? "#e9e3d0" : paint);

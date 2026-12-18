@@ -18,6 +18,7 @@ function Loading() {
 // Three.js, Rapier (WASM) and the game code load only on the play route, client-side.
 const GAME_MODULES: Record<PlayableId, React.ComponentType> = {
   "nganya-rush": dynamic(() => import("@/games/nganya-rush/NganyaRushGame"), { ssr: false, loading: Loading }),
+  hatari: dynamic(() => import("@/games/hatari/HatariGame"), { ssr: false, loading: Loading }),
 };
 
 export function PlayClient({ gameId }: { gameId: PlayableId }) {

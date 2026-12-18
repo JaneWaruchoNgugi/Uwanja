@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { createRng } from "@uwanja/game-sdk";
-import { useRuntime } from "../context";
+import { useWorld } from "./world";
 import { GROUND_Y, roadSpan } from "./Highway";
 
 const JACARANDA = ["#9b5de5", "#b57be0", "#8a4fd6", "#c08bf0"];
@@ -14,14 +14,14 @@ const LEAF = ["#2f7a3a", "#3c8a44", "#25602e"];
  * few palms along both verges. Three instanced meshes cover every tree.
  */
 export function Greenery() {
-  const rt = useRuntime();
-  const span = roadSpan(rt.layout.length);
+  const world = useWorld();
+  const span = roadSpan(world.length);
   const trunks = useRef<THREE.InstancedMesh>(null);
   const crowns = useRef<THREE.InstancedMesh>(null);
   const fronds = useRef<THREE.InstancedMesh>(null);
 
   const trees = useMemo(() => {
-    const rng = createRng(rt.layout.seed + 77);
+    const rng = createRng(world.seed + 77);
     const out: { x: number; z: number; h: number; palm: boolean; color: string }[] = [];
     for (const side of [-1, 1]) {
       for (let z = span.start; z > span.end; z -= 9 + rng() * 9) {
@@ -36,7 +36,7 @@ export function Greenery() {
       }
     }
     return out;
-  }, [rt.layout.seed, span.start, span.end]);
+  }, [world.seed, span.start, span.end]);
   const frond = useMemo(() => new THREE.BoxGeometry(0.5, 0.06, 3.4).translate(0, 0, 1.7), []);
   useEffect(() => () => frond.dispose(), [frond]);
   const leafy = trees.filter((t) => !t.palm);

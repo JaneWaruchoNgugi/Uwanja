@@ -13,6 +13,7 @@ import { City } from "../environments/City";
 import { Sky, SUN_DIR } from "../environments/Sky";
 import { Landmarks } from "../environments/Landmarks";
 import { Greenery } from "../environments/Greenery";
+import { WorldContext, type WorldInfo } from "../environments/world";
 import { PlayerMatatu } from "../vehicles/PlayerMatatu";
 import { Traffic } from "../traffic/Traffic";
 import { Stops } from "../passengers/Stops";
@@ -30,6 +31,7 @@ interface SceneProps {
 }
 
 export function NganyaScene({ rt, quality, paused, player, onCountdownDone }: SceneProps) {
+  const world = useMemo<WorldInfo>(() => ({ length: rt.layout.length, seed: rt.layout.seed, quality: rt.quality }), [rt]);
   return (
     <Canvas
       shadows={quality.shadows ? "soft" : false}
@@ -44,6 +46,7 @@ export function NganyaScene({ rt, quality, paused, player, onCountdownDone }: Sc
       data-testid="nganya-canvas"
     >
       <RuntimeContext value={rt}>
+        <WorldContext value={world}>
         <color attach="background" args={["#3a2050"]} />
         <fogExp2 attach="fog" args={["#8a4a78", 0.0026]} />
         <hemisphereLight args={["#ffb79a", "#3a2a48", 1.3]} />
@@ -77,6 +80,7 @@ export function NganyaScene({ rt, quality, paused, player, onCountdownDone }: Sc
         <ChaseCamera />
         <Director onCountdownDone={onCountdownDone} />
         <PostFx quality={quality} />
+        </WorldContext>
       </RuntimeContext>
     </Canvas>
   );

@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils/cn";
 const PODIUM = ["text-gold", "text-ink", "text-[#d08a4e]"];
 
 export function LeaderboardView() {
-  const ranked = GAMES.filter((g) => g.status === "available");
+  const ranked = GAMES.filter((g) => g.status === "available" && g.ranked !== false);
   const [gameId, setGameId] = useState(ranked[0]!.id);
   const { entries, loading, error } = useLeaderboard(gameId, 50);
   const { user } = useAuth();

@@ -26,6 +26,8 @@ export interface GameManifest {
   previews: { title: string; body: string }[];
   controls?: { action: string; keys: string }[];
   multiplayer: "solo" | "shared-world" | "co-op";
+  /** False for games without a score leaderboard (e.g. demo crash rounds). Default true. */
+  ranked?: boolean;
   minPlayers: number;
   maxPlayers: number;
 }
