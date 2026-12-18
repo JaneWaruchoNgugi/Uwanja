@@ -15,7 +15,8 @@ import { Landmarks } from "@/games/nganya-rush/environments/Landmarks";
 import { Greenery } from "@/games/nganya-rush/environments/Greenery";
 import { signTexture } from "@/games/nganya-rush/environments/textures";
 import { Matatu } from "@/games/nganya-rush/vehicles/Matatu";
-import { Vehicle, liveryFor } from "@/games/nganya-rush/traffic/Traffic";
+import { SHOWROOM_LIVERY_IDS } from "@uwanja/economy";
+import { Vehicle } from "@/games/nganya-rush/traffic/Traffic";
 import { PAINT } from "@/games/nganya-rush/traffic/kinds";
 import { Person, randomLook, type PersonHandle, type PersonLook } from "@/games/nganya-rush/passengers/Person";
 import { PostFx } from "@/games/nganya-rush/effects/PostFx";
@@ -132,6 +133,11 @@ function AutoMatatu({ drive, livery }: { drive: DriveState; livery: string }) {
 
 function TrafficCars({ drive, quality }: { drive: DriveState; quality: QualitySettings }) {
   const refs = useRef<(THREE.Group | null)[]>([]);
+  // Each nganya in traffic wears the next showroom skin in turn.
+  const liveries = useMemo(() => {
+    let m = 0;
+    return drive.cars.map((c) => (c.kind === "matatu" ? SHOWROOM_LIVERY_IDS[m++ % SHOWROOM_LIVERY_IDS.length]! : ""));
+  }, [drive]);
   useFrame(() => {
     drive.cars.forEach((c, i) => {
       const g = refs.current[i];
@@ -150,7 +156,7 @@ function TrafficCars({ drive, quality }: { drive: DriveState; quality: QualitySe
           }}
         >
           {c.kind === "matatu" ? (
-            <Matatu livery={liveryFor(i)} seed={i + 1} underglow={quality.preset !== "low"} />
+            <Matatu livery={liveries[i]!} seed={i + 1} underglow={quality.preset !== "low"} />
           ) : (
             <Vehicle kind={c.kind} paint={PAINT[(i * 3) % PAINT.length]!} castShadow={quality.shadows} />
           )}

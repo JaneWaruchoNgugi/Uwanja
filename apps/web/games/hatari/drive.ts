@@ -65,7 +65,8 @@ export interface DriveState {
 
 export type DriveEvent = { kind: "pickup"; count: number; stage: number } | { kind: "impact"; d: number; x: number };
 
-const KINDS: Kind[] = ["saloon", "matatu", "pickup", "saloon", "lorry", "matatu", "saloon", "bus", "pickup", "matatu"];
+// Half the traffic is nganyas, so the showroom skins are on the road around you.
+const KINDS: Kind[] = ["matatu", "saloon", "matatu", "pickup", "matatu", "lorry", "matatu", "saloon", "matatu", "bus", "matatu", "pickup"];
 
 export function createDrive(seed: number, cars: number): DriveState {
   const s: DriveState = {
