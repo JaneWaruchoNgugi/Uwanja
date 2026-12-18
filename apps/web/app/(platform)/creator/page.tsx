@@ -30,7 +30,7 @@ export default function CreatorPage() {
       <PageTitle title="Creator Hub" description="Uwanja is being built so Kenyan developers can publish their own games on the same accounts, wallet and leaderboards. Here's what exists today and what comes next." />
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
         <section aria-labelledby="sdk-title">
-          <h2 id="sdk-title" className="mb-3 font-display text-3xl font-black uppercase">The game contract</h2>
+          <h2 id="sdk-title" className="mb-3 font-display text-3xl font-bold">The game contract</h2>
           <pre className="overflow-x-auto rounded-xl border border-line bg-[#070a12] p-5 text-[13px] leading-relaxed text-ink/90"><code>{SNIPPET}</code></pre>
           <p className="mt-3 text-sm text-ink-muted">
             Read the full guide in{" "}
@@ -41,11 +41,11 @@ export default function CreatorPage() {
           </p>
         </section>
         <section aria-labelledby="road-title">
-          <h2 id="road-title" className="mb-3 font-display text-3xl font-black uppercase">Roadmap</h2>
+          <h2 id="road-title" className="mb-3 font-display text-3xl font-bold">Roadmap</h2>
           <ol className="space-y-3">
             {STAGES.map((s, i) => (
               <li key={s.title} className="grid grid-cols-[2rem_1fr] gap-3 rounded-xl border border-line bg-asphalt p-4">
-                <span className="font-display text-2xl font-black text-ink-faint">{i + 1}</span>
+                <span className="font-display text-2xl font-bold text-ink-faint">{i + 1}</span>
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-semibold">{s.title}</h3>

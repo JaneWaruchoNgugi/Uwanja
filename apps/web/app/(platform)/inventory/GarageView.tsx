@@ -58,7 +58,7 @@ function LiveryCard({ item, owned, equipped }: { item: CatalogItem; owned: boole
       </div>
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="font-display text-2xl leading-none font-black uppercase">{item.name}</h3>
+          <h3 className="font-display text-2xl leading-none font-bold">{item.name}</h3>
           <Badge variant={RARITY[item.rarity]} className="capitalize">{item.rarity}</Badge>
         </div>
         <p className="text-sm text-ink-muted">{item.description}</p>
@@ -96,7 +96,7 @@ export function GarageView() {
   const equippedId = inventory?.equipped?.liveries;
   return (
     <section aria-labelledby="liveries-title">
-      <h2 id="liveries-title" className="mb-4 font-display text-3xl font-black uppercase">Matatu liveries</h2>
+      <h2 id="liveries-title" className="mb-4 font-display text-3xl font-bold">Matatu liveries</h2>
       <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {CATALOG.map((item) => (
           <LiveryCard key={item.itemId} item={item} owned={owned.has(item.itemId)} equipped={equippedId === item.itemId} />

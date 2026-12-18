@@ -4,11 +4,12 @@ import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils/cn";
 
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-semibold transition-[background,color,box-shadow,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-volt focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:pointer-events-none disabled:opacity-50 active:translate-y-px [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap font-display font-bold tracking-wide transition-[background,color,box-shadow,transform] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-volt focus-visible:ring-offset-2 focus-visible:ring-offset-night disabled:pointer-events-none disabled:opacity-50 active:translate-y-px [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-volt text-night hover:bg-volt-bright",
+        default: "btn-neon hover:brightness-110",
+        violet: "btn-violet hover:brightness-110",
         gold: "bg-gold text-night hover:bg-gold-bright",
         outline: "border border-line bg-transparent text-ink hover:border-ink-muted hover:bg-raised",
         ghost: "text-ink-muted hover:bg-raised hover:text-ink",
@@ -17,10 +18,10 @@ const buttonVariants = cva(
         link: "text-volt underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-10 rounded-md px-4 text-sm",
-        sm: "h-8 rounded-md px-3 text-xs",
-        lg: "h-12 rounded-lg px-6 text-base",
-        xl: "h-14 rounded-lg px-8 text-lg",
+        default: "h-10 rounded-lg px-4 text-base",
+        sm: "h-8 rounded-md px-3 text-sm",
+        lg: "h-12 rounded-xl px-6 text-lg",
+        xl: "h-14 rounded-xl px-8 text-2xl",
         icon: "size-10 rounded-md",
       },
     },

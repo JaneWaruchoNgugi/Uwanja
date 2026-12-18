@@ -110,6 +110,23 @@ service cloud.firestore {
         allow read: if true;
         allow write: if false;
       }
+      // Today / this week / this month boards (keys from features/economy/periods.ts).
+      match /periods/{periodKey}/entries/{uid} {
+        allow read: if true;
+        allow write: if false;
+      }
+    }
+
+    // "Notify me" sign-ups for games that are not released yet.
+    match /gameWaitlist/{gameId}/subscribers/{uid} {
+      allow get: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && gameId in ['mara-guardians', 'lamu-traders']
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isOwner(uid);
+      allow list, update: if false;
     }
 
     // ---- Server-internal ---------------------------------------------------

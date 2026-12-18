@@ -71,7 +71,7 @@ export function AvatarEditor() {
     <div className="grid gap-8 lg:grid-cols-[360px_1fr]">
       <div className="flex flex-col items-center gap-4 rounded-2xl border border-line bg-[radial-gradient(circle_at_50%_30%,#1b2433,#0a0f1a)] p-8">
         <PlayerAvatar avatar={draft} name={profile!.displayName} className="size-56 ring-4" />
-        <p className="font-display text-3xl font-black uppercase">{profile!.displayName}</p>
+        <p className="font-display text-3xl font-bold">{profile!.displayName}</p>
       </div>
       <div className="space-y-6 rounded-2xl border border-line bg-asphalt p-6">
         <Swatches label="Skin tone" value={draft.skinTone} options={SKIN} onChange={(v) => set("skinTone", v)} />

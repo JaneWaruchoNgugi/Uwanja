@@ -15,6 +15,7 @@ import { REWARDS } from "@uwanja/game-sdk";
 import { txIds } from "@uwanja/economy";
 import { adminDb, adminRtdb } from "@/lib/firebase/admin";
 import { getGame } from "@/games/engine/catalog";
+import { periodKeys } from "@/features/economy/periods";
 import { badRequest, conflict, forbidden, HttpError } from "./http";
 import { ledgerHas, readWallet, writeLedger } from "./ledger";
 
@@ -103,11 +104,13 @@ export async function submitRun(uid: string, sub: RunSubmission): Promise<Submit
     const capRef = db.doc(`rewardCaps/${uid}_${nairobiDay(Date.now())}`);
     const runTxId = txIds.runReward(sub.sessionId);
 
-    const [session, user, entry, cap] = await Promise.all([
+    const periodRefs = Object.values(periodKeys(Date.now())).map((key) => db.doc(`leaderboards/${gameId}/periods/${key}/entries/${uid}`));
+    const [session, user, entry, cap, ...periodSnaps] = await Promise.all([
       tx.get(sessionRef),
       tx.get(userRef),
       tx.get(entryRef),
       tx.get(capRef),
+      ...periodRefs.map((r) => tx.get(r)),
     ]);
     if (session.get("status") !== "active") throw conflict("session_closed", "This run was already submitted.");
     const alreadyPaid = await ledgerHas(db, tx, runTxId);
@@ -148,11 +151,25 @@ export async function submitRun(uid: string, sub: RunSubmission): Promise<Submit
         uid,
         username: String(user.get("username") ?? ""),
         displayName: String(user.get("displayName") ?? ""),
+        avatar: user.get("avatar") ?? null,
         bestScore: result.score,
         bestSessionId: sub.sessionId,
         updatedAt: FieldValue.serverTimestamp(),
       });
     }
+
+    periodSnaps.forEach((snap, i) => {
+      if (snap.exists && Number(snap.get("bestScore") ?? 0) >= result.score) return;
+      tx.set(periodRefs[i]!, {
+        uid,
+        username: String(user.get("username") ?? ""),
+        displayName: String(user.get("displayName") ?? ""),
+        avatar: user.get("avatar") ?? null,
+        bestScore: result.score,
+        bestSessionId: sub.sessionId,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+    });
 
     const xpTotal = Number(user.get("experience") ?? 0) + earned.xp;
     const { level } = levelFromXp(xpTotal);

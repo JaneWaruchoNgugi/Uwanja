@@ -143,6 +143,26 @@ describe("sessions, leaderboards, payments", () => {
   });
 });
 
+describe("period leaderboards and waitlist", () => {
+  it("period boards are public read, never client-written", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "leaderboards/nganya-rush/periods/d-20261218/entries/alice"), { uid: "alice", bestScore: 10 });
+    });
+    await assertSucceeds(getDoc(doc(anon(), "leaderboards/nganya-rush/periods/d-20261218/entries/alice")));
+    await assertFails(setDoc(doc(alice(), "leaderboards/nganya-rush/periods/d-20261218/entries/alice"), { uid: "alice", bestScore: 1e9 }));
+  });
+  it("players can join a Coming Soon waitlist only as themselves", async () => {
+    const path = "gameWaitlist/mara-guardians/subscribers/alice";
+    await assertSucceeds(setDoc(doc(alice(), path), { uid: "alice", createdAt: serverTimestamp() }));
+    await assertSucceeds(getDoc(doc(alice(), path)));
+    await assertFails(getDoc(doc(bob(), path)));
+    await assertFails(setDoc(doc(bob(), "gameWaitlist/mara-guardians/subscribers/alice"), { uid: "alice", createdAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(alice(), "gameWaitlist/nganya-rush/subscribers/alice"), { uid: "alice", createdAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(alice(), "gameWaitlist/lamu-traders/subscribers/alice"), { uid: "alice", createdAt: serverTimestamp(), vip: true }));
+    await assertSucceeds(deleteDoc(doc(alice(), path)));
+  });
+});
+
 describe("realtime database", () => {
   const presence = { username: "alice", online: true, joinedAt: rtdbNow(), lastSeen: rtdbNow() };
   it("players can only write their own presence and state", async () => {

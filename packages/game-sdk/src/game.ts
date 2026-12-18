@@ -12,6 +12,8 @@ export interface GameManifest {
   id: string;
   title: string;
   tagline: string;
+  /** One-line pitch for cards. */
+  summary: string;
   description: string;
   category: string;
   genres: string[];

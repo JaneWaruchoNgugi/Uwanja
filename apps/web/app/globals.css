@@ -2,27 +2,30 @@
 
 /*
  * Uwanja design tokens.
- * Night/Asphalt surfaces; each accent has one job:
- *   volt  = play, go, Shillings     gold = Kibo Gems, premium
- *   signal = live, alerts           sky  = info, water (Lamu)
+ * Dark green-black surfaces with neon green glow, following the mockups.
+ *   volt = play / primary / Shillings   gold = coins & highlights
+ *   violet = Kibo Gems & "Notify me"    signal = alerts
  */
 @theme {
-  --color-night: #0a0f1a;
-  --color-asphalt: #131a26;
-  --color-raised: #1b2433;
-  --color-line: #273246;
-  --color-ink: #e9eef7;
-  --color-ink-muted: #94a0b6;
-  --color-ink-faint: #5d6880;
-  --color-volt: #3dff8f;
-  --color-volt-bright: #74ffad;
-  --color-gold: #f2b33d;
-  --color-gold-bright: #ffc95e;
-  --color-signal: #ff4d5e;
-  --color-sky: #5ec8ff;
+  /* Palette sampled from the Uwanja Neon Gaming Hub mockups (docs/design). */
+  --color-night: #04100f;
+  --color-asphalt: #0a1a1b;
+  --color-raised: #112626;
+  --color-line: #1c3b34;
+  --color-ink: #f2f7f4;
+  --color-ink-muted: #9fb3ad;
+  --color-ink-faint: #627a73;
+  --color-volt: #3ee63a;
+  --color-volt-bright: #6dff4a;
+  --color-gold: #ffc928;
+  --color-gold-bright: #ffd95c;
+  --color-signal: #ff3b4e;
+  --color-sky: #4cc3ff;
+  --color-violet: #7b2ff7;
+  --color-violet-bright: #9a5cff;
 
-  --font-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
-  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-barlow), ui-sans-serif, system-ui, sans-serif;
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -33,7 +36,9 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    background: var(--color-night);
+    background:
+      radial-gradient(1200px 500px at 70% -10%, rgb(62 230 58 / 0.08), transparent 60%),
+      var(--color-night);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "tnum";
@@ -50,7 +55,31 @@
 @utility font-display {
   font-family: var(--font-display);
   font-feature-settings: "tnum";
-  letter-spacing: 0.01em;
+}
+
+/* Neon panel: dark card with a green edge glow, as in the mockups. */
+@utility panel {
+  background: linear-gradient(180deg, rgb(17 38 38 / 0.9), rgb(8 22 22 / 0.95));
+  border: 1px solid rgb(62 230 58 / 0.22);
+  border-radius: 1rem;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 1px rgb(0 0 0 / 0.3);
+}
+
+@utility panel-glow {
+  border-color: rgb(62 230 58 / 0.55);
+  box-shadow: 0 0 22px rgb(62 230 58 / 0.18), inset 0 0 18px rgb(62 230 58 / 0.06);
+}
+
+@utility btn-neon {
+  background-image: linear-gradient(180deg, #74ff4f 0%, #2fd42b 55%, #1fae1f 100%);
+  color: #032108;
+  box-shadow: 0 0 22px rgb(62 230 58 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.45);
+}
+
+@utility btn-violet {
+  background-image: linear-gradient(180deg, #9d5cff 0%, #7b2ff7 60%, #6420d9 100%);
+  color: #fff;
+  box-shadow: 0 0 18px rgb(123 47 247 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.3);
 }
 
 /* Matatu route board: amber LED dot-matrix look, used once per page at most. */

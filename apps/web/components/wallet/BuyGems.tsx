@@ -107,7 +107,7 @@ export function BuyGems() {
           <li key={pack.packId} className="flex flex-col gap-4 rounded-xl border border-line bg-asphalt p-4">
             <div>
               <p className="text-sm text-ink-muted">{pack.name}</p>
-              <p className="flex items-center gap-2 font-display text-4xl font-black text-gold tabular-nums">
+              <p className="flex items-center gap-2 font-display text-4xl font-bold text-gold tabular-nums">
                 <GemIcon className="size-6" /> {formatNumber(totalGems(pack))}
               </p>
               <p className="h-4 text-xs text-volt">{pack.bonusGems > 0 ? `Includes ${pack.bonusGems} bonus gems` : ""}</p>

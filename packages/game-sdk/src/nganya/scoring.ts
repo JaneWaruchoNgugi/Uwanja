@@ -59,6 +59,8 @@ export interface RunStats {
 
 export interface ScoreResult {
   score: number;
+  /** Multiplier in effect after the last event (for the HUD). */
+  multiplier: number;
   stats: RunStats;
   breakdown: Record<string, number>;
 }
@@ -154,7 +156,7 @@ export function scoreRun(events: RunEvent[], layout: StageLayout, distance: numb
   breakdown.distance = Math.floor(Math.max(0, Math.min(distance, layout.length)) * POINTS.perMetre);
   stats.maxMultiplier = maxMult;
   const score = Object.values(breakdown).reduce((a, b) => a + b, 0);
-  return { score, stats, breakdown };
+  return { score, stats, breakdown, multiplier: multiplierFor(combo) };
 }
 
 /** Theoretical ceiling for a layout: every pickup, every beat perfect, max drift, never crashing. */

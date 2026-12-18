@@ -84,7 +84,7 @@ export function ProfileView() {
         <div className="flex items-center gap-4">
           <PlayerAvatar avatar={p.avatar} name={p.displayName} className="size-20" />
           <div>
-            <p className="font-display text-4xl leading-none font-black uppercase">{p.displayName}</p>
+            <p className="font-display text-4xl leading-none font-bold">{p.displayName}</p>
             <p className="text-ink-muted">@{p.username}{memberSince ? ` · since ${new Date(memberSince).toLocaleDateString("en-KE", { month: "short", year: "numeric" })}` : ""}</p>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function ProfileView() {
           {[["Runs", p.totalGamesPlayed], ["Stages finished", p.totalWins], ["Total XP", p.experience]].map(([k, v]) => (
             <div key={k as string} className="rounded-xl bg-night/60 p-3">
               <dt className="text-xs text-ink-muted">{k}</dt>
-              <dd className="font-display text-3xl font-black tabular-nums">{formatNumber(v as number)}</dd>
+              <dd className="font-display text-3xl font-bold tabular-nums">{formatNumber(v as number)}</dd>
             </div>
           ))}
         </dl>
@@ -107,7 +107,7 @@ export function ProfileView() {
         </form>
       </section>
       <section className="rounded-2xl border border-line bg-asphalt p-6" aria-labelledby="runs-title">
-        <h2 id="runs-title" className="mb-3 font-display text-3xl font-black uppercase">Recent runs</h2>
+        <h2 id="runs-title" className="mb-3 font-display text-3xl font-bold">Recent runs</h2>
         <RecentRuns />
       </section>
     </div>

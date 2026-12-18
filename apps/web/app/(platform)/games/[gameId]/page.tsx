@@ -33,7 +33,7 @@ export default async function GamePage({ params }: { params: Promise<{ gameId: s
           </div>
           <div>
             <p className="font-semibold" style={{ color: game.accent }}>{game.tagline}</p>
-            <h1 className="font-display text-6xl leading-[0.9] font-black uppercase sm:text-8xl">{game.title}</h1>
+            <h1 className="font-display text-6xl leading-[0.9] font-bold sm:text-8xl">{game.title}</h1>
           </div>
           <p className="max-w-2xl text-ink/85 sm:text-lg">{game.description}</p>
           <div className="flex flex-wrap items-center gap-4">
@@ -48,7 +48,7 @@ export default async function GamePage({ params }: { params: Promise<{ gameId: s
       </header>
 
       <section aria-labelledby="preview-title">
-        <h2 id="preview-title" className="mb-4 font-display text-3xl font-black uppercase">{playable ? "How it plays" : "What we're building"}</h2>
+        <h2 id="preview-title" className="mb-4 font-display text-3xl font-bold">{playable ? "How it plays" : "What we're building"}</h2>
         <ul className="grid gap-4 sm:grid-cols-2">
           {game.previews.map((p) => (
             <li key={p.title} className="rounded-xl border border-line bg-asphalt p-5" style={{ boxShadow: `inset 3px 0 0 ${game.accent}` }}>
@@ -61,7 +61,7 @@ export default async function GamePage({ params }: { params: Promise<{ gameId: s
 
       {game.controls && (
         <section aria-labelledby="controls-title">
-          <h2 id="controls-title" className="mb-4 font-display text-3xl font-black uppercase">Controls</h2>
+          <h2 id="controls-title" className="mb-4 font-display text-3xl font-bold">Controls</h2>
           <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
             {game.controls.map((c) => (
               <div key={c.action} className="contents">

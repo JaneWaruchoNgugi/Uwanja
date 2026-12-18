@@ -106,6 +106,7 @@ export interface LeaderboardEntry {
   uid: string;
   username: string;
   displayName: string;
+  avatar?: AvatarConfig | null;
   bestScore: number;
   bestSessionId: string;
   updatedAt: TimestampLike;
@@ -139,8 +140,10 @@ export interface RtdbPresence {
 }
 
 export interface RtdbPlayerState {
-  /** Position [x, y, z] in metres. */
-  p: [number, number, number];
+  /** Position in metres. */
+  x: number;
+  y: number;
+  z: number;
   /** Yaw in radians. */
   r: number;
   /** Forward speed m/s. */

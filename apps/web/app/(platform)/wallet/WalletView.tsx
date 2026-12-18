@@ -32,26 +32,26 @@ export function WalletView() {
       <section className="grid gap-4 sm:grid-cols-2" aria-label="Balances">
         <div className="rounded-2xl border border-line bg-asphalt p-6">
           <p className="text-sm text-ink-muted">Shillings</p>
-          <p className="mt-1 flex items-center gap-3 font-display text-6xl font-black text-volt tabular-nums" data-testid="wallet-shillings">
+          <p className="mt-1 flex items-center gap-3 font-display text-6xl font-bold text-volt tabular-nums" data-testid="wallet-shillings">
             <ShillingIcon className="size-9" /> {wallet ? formatNumber(wallet.shillings) : "—"}
           </p>
           <p className="mt-2 text-sm text-ink-muted">Earned by playing: fares, coins, perfect beats and finished stages. Up to 2,500 a day.</p>
         </div>
         <div className="rounded-2xl border border-line bg-asphalt p-6">
           <p className="text-sm text-ink-muted">Kibo Gems</p>
-          <p className="mt-1 flex items-center gap-3 font-display text-6xl font-black text-gold tabular-nums" data-testid="wallet-gems">
+          <p className="mt-1 flex items-center gap-3 font-display text-6xl font-bold text-gold tabular-nums" data-testid="wallet-gems">
             <GemIcon className="size-9" /> {wallet ? formatNumber(wallet.kiboGems) : "—"}
           </p>
           <p className="mt-2 text-sm text-ink-muted">Premium currency for liveries and cosmetics. Gems can&apos;t be cashed out.</p>
         </div>
       </section>
       <section aria-labelledby="buy-title">
-        <h2 id="buy-title" className="mb-1 font-display text-3xl font-black uppercase">Buy Kibo Gems</h2>
+        <h2 id="buy-title" className="mb-1 font-display text-3xl font-bold">Buy Kibo Gems</h2>
         <p className="mb-4 text-sm text-ink-muted">Gems are added only after Safaricom or the card network confirms payment with our server.</p>
         <BuyGems />
       </section>
       <section aria-labelledby="history-title">
-        <h2 id="history-title" className="mb-4 font-display text-3xl font-black uppercase">History</h2>
+        <h2 id="history-title" className="mb-4 font-display text-3xl font-bold">History</h2>
         <TransactionList />
       </section>
     </div>

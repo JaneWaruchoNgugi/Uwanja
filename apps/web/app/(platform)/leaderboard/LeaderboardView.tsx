@@ -41,12 +41,12 @@ export function LeaderboardView() {
         <ol className="overflow-hidden rounded-xl border border-line" data-testid="leaderboard">
           {entries.map((e, i) => (
             <li key={e.uid} className={cn("grid grid-cols-[3rem_1fr_auto] items-center gap-3 border-b border-line/70 px-4 py-3 last:border-0", e.uid === user?.uid ? "bg-volt/10" : i % 2 ? "bg-asphalt/50" : "bg-asphalt")}>
-              <span className={cn("font-display text-3xl font-black tabular-nums", PODIUM[i] ?? "text-ink-faint")}>{i + 1}</span>
+              <span className={cn("font-display text-3xl font-bold tabular-nums", PODIUM[i] ?? "text-ink-faint")}>{i + 1}</span>
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{e.displayName}{e.uid === user?.uid && <span className="ml-2 text-xs text-volt">You</span>}</span>
                 <span className="text-xs text-ink-faint">@{e.username} · {formatRelative(toMillis(e.updatedAt))}</span>
               </span>
-              <span className="font-display text-2xl font-black tabular-nums">{formatNumber(e.bestScore)}</span>
+              <span className="font-display text-2xl font-bold tabular-nums">{formatNumber(e.bestScore)}</span>
             </li>
           ))}
         </ol>

@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import { Big_Shoulders, Instrument_Sans } from "next/font/google";
+import { Barlow, Barlow_Condensed } from "next/font/google";
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/features/auth/AuthProvider";
 import "./globals.css";
 
-const display = Big_Shoulders({ variable: "--font-big-shoulders", subsets: ["latin"], weight: ["600", "700", "800", "900"] });
-const body = Instrument_Sans({ variable: "--font-instrument", subsets: ["latin"] });
+const display = Barlow_Condensed({ variable: "--font-barlow-condensed", subsets: ["latin"], weight: ["500", "600", "700", "800"], style: ["normal", "italic"] });
+const body = Barlow({ variable: "--font-barlow", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: { default: "Uwanja · Kenya's game arena", template: "%s · Uwanja" },
+  title: { default: "Uwanja · Play, Create, Belong", template: "%s · Uwanja" },
   description: "Original Kenyan 3D games in your browser. Race matatus through Nairobi, earn Shillings, climb the leaderboards.",
   applicationName: "Uwanja",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0f1a",
+  themeColor: "#04100f",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -25,7 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full">
         <AuthProvider>{children}</AuthProvider>
-        <Toaster theme="dark" position="top-center" toastOptions={{ style: { background: "#1b2433", border: "1px solid #273246", color: "#e9eef7" } }} />
+        <Toaster theme="dark" position="top-center" toastOptions={{ style: { background: "#112626", border: "1px solid #1c3b34", color: "#f2f7f4" } }} />
       </body>
     </html>
   );
