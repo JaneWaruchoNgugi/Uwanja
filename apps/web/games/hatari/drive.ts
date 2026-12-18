@@ -60,7 +60,21 @@ export interface DriveState {
   wreck: { vd: number; vx: number; spin: number };
   cars: TrafficCar[];
   stages: Stage[];
+  /** Kerbside door, 0 shut to 1 open. */
+  door: number;
+  /**
+   * Seconds left standing at a stage. Above 0 the door is open and people
+   * board; between 0 and DWELL_CLOSE the door shuts before the matatu goes.
+   */
+  dwell: number;
   rng: () => number;
+}
+
+/** Seconds the matatu waits after its door starts shutting. */
+const DWELL_CLOSE = -0.55;
+/** How long a stop takes for a given number of people. */
+export function dwellFor(waiting: number) {
+  return 2.4 + waiting * 0.62;
 }
 
 export type DriveEvent = { kind: "pickup"; count: number; stage: number } | { kind: "impact"; d: number; x: number };
@@ -83,6 +97,8 @@ export function createDrive(seed: number, cars: number): DriveState {
     wreck: { vd: 0, vx: 0, spin: 0 },
     cars: [],
     stages: [],
+    door: 1,
+    dwell: DWELL_CLOSE,
     rng: createRng(seed),
   };
   for (let i = 0; i < cars; i++) {
@@ -104,6 +120,9 @@ export function resetDrive(s: DriveState) {
   s.laneTimer = 1.5;
   s.passengers = 0;
   s.victim = -1;
+  // Parked at the first stage with the door open for boarding.
+  s.door = 1;
+  s.dwell = DWELL_CLOSE;
   s.stages = [{ d: 2, waiting: 3 + Math.floor(s.rng() * 4), boarded: false }];
   let d = 2;
   for (let i = 0; i < 6; i++) {
@@ -184,6 +203,7 @@ export function startCrash(s: DriveState) {
     c.speed = 10;
   }
   s.victim = best;
+  s.dwell = DWELL_CLOSE;
   s.mode = "swerve";
 }
 
@@ -210,12 +230,16 @@ export function stepDrive(s: DriveState, dt: number, elapsedS: number): DriveEve
     for (const o of s.cars) {
       if (o !== c && o.lane === c.lane && o.d > c.d && o.d - c.d < 16) v = Math.min(v, o.hit ? 0 : o.speed * 0.95);
     }
+    // Queue behind the matatu while it stands at a stage.
+    if ((s.mode === "driving" || s.mode === "parked") && Math.abs(c.x - s.x) < 2.6 && s.d > c.d && s.d - c.d < 16) v = Math.min(v, s.speed * 0.95);
     c.d += v * dt;
     c.x += (laneX(c.lane) - c.x) * (1 - Math.exp(-3 * dt));
     if (s.mode === "driving" && (c.d < s.d - 45 || c.d > s.d + 420)) respawn(s, c);
   }
 
   // ---- Matatu ----
+  const doorOpen = s.mode === "parked" || (s.mode === "driving" && s.dwell > 0);
+  s.door = doorOpen ? Math.min(1, s.door + dt / 0.9) : Math.max(0, s.door - dt / 0.6);
   if (s.mode === "parked") return events;
 
   if (s.mode === "wreck") {
@@ -230,6 +254,7 @@ export function stepDrive(s: DriveState, dt: number, elapsedS: number): DriveEve
     return events;
   }
 
+  let brakeTo = Infinity;
   let targetSpeed = DRIVE.launch + (DRIVE.cruise - DRIVE.launch) * (1 - Math.exp(-elapsedS / 6));
   let targetLane = s.lane;
 
@@ -250,15 +275,27 @@ export function stepDrive(s: DriveState, dt: number, elapsedS: number): DriveEve
       victim.spin = -side * 2.8;
       events.push({ kind: "impact", d: (s.d + victim.d) / 2, x: (s.x + victim.x) / 2 });
     }
+  } else if (s.dwell > DWELL_CLOSE) {
+    // Standing at a stage while people board, then waiting for the door to shut.
+    s.dwell -= dt;
+    s.speed = 0;
+    s.vx *= Math.exp(-8 * dt);
+    targetSpeed = 0;
   } else {
-    // Passengers: the next stage pulls the matatu into the left lane to slow down.
+    // Passengers: the next stage pulls the matatu into the left lane, where it
+    // brakes to a stop with its door beside the waiting group.
     const next = nextStage(s);
     if (next && next.d - s.d < 75) {
       targetLane = DRIVE.stageLane;
       targetSpeed = Math.min(targetSpeed, DRIVE.pickupSpeed);
-      if (s.d >= next.d - 3) {
+      const gap = next.d - s.d;
+      brakeTo = Math.max(1.2, Math.sqrt(2 * 4.5 * Math.max(0, gap)));
+      if (gap < 0.6) {
         next.boarded = true;
         s.passengers += next.waiting;
+        s.dwell = dwellFor(next.waiting);
+        s.speed = 0;
+        brakeTo = 0;
         events.push({ kind: "pickup", count: next.waiting, stage: s.stages.indexOf(next) });
       }
     } else {
@@ -280,6 +317,7 @@ export function stepDrive(s: DriveState, dt: number, elapsedS: number): DriveEve
   }
 
   s.speed += (targetSpeed - s.speed) * (1 - Math.exp(-(s.mode === "swerve" ? 3 : 0.9) * dt));
+  if (s.speed > brakeTo) s.speed = Math.max(brakeTo, s.speed - 7 * dt);
   s.d += s.speed * dt;
   s.x = clampX(s.x + s.vx * dt);
   // Drift: the body turns further than the path, so the tail steps out.
@@ -327,7 +365,7 @@ function clampX(x: number) {
 export function matatuTelemetry(s: DriveState) {
   return {
     speed: s.speed,
-    braking: s.mode === "wreck" || (s.mode === "driving" && (nextStage(s)?.d ?? Infinity) - s.d < 75),
+    braking: s.mode === "wreck" || (s.mode === "driving" && (s.dwell > DWELL_CLOSE || (nextStage(s)?.d ?? Infinity) - s.d < 75)),
     drifting: Math.abs(s.yaw) > 0.12 || s.mode === "wreck",
     steer: Math.max(-1, Math.min(1, -s.yaw * 2)),
   };

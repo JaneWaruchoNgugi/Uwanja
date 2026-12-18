@@ -36,6 +36,13 @@ export interface BodySpec {
   rearWindow: { v0: number; v1: number };
   /** Lower front: grille, lights and plate, between these heights. */
   nose: { v0: number; v1: number };
+  /** Kerbside sliding door, along u. It runs from the sill to just above the windows. */
+  door: { u0: number; u1: number };
+}
+
+/** The door's height range on the side, shared by the art and the moving panel. */
+export function doorRect(b: BodySpec): Rect {
+  return { u0: b.door.u0, u1: b.door.u1, v0: b.floor + 0.05, v1: b.windows[0]!.v1 + 0.04 };
 }
 
 const VAN: BodySpec = {
@@ -71,6 +78,7 @@ const VAN: BodySpec = {
   ],
   rearWindow: { v0: 1.38, v1: 2.02 },
   nose: { v0: 0.42, v1: 1.1 },
+  door: { u0: 2.28, u1: 3.32 },
 };
 
 const BUS: BodySpec = {
@@ -106,6 +114,7 @@ const BUS: BodySpec = {
   ],
   rearWindow: { v0: 1.85, v1: 2.72 },
   nose: { v0: 0.52, v1: 1.55 },
+  door: { u0: 6.02, u1: 6.9 },
 };
 
 export const BODIES: Record<BodyKind, BodySpec> = { van: VAN, bus: BUS };

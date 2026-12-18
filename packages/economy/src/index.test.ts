@@ -33,13 +33,17 @@ describe("idempotency", () => {
   });
 });
 
-describe("showroom skins", () => {
-  it("are all in the catalogue with a wrap and a windscreen name", async () => {
-    const { SHOWROOM_LIVERY_IDS } = await import("./index");
-    for (const id of SHOWROOM_LIVERY_IDS) {
-      const item = getCatalogItem(id);
+describe("Hatari skins", () => {
+  it("are kept out of the Nganya Rush catalogue, each with a wrap and a windscreen name", async () => {
+    const { HATARI_SKIN_IDS, getHatariSkin, liveryStyle, DEFAULT_HATARI_SKIN_ID } = await import("./index");
+    expect(HATARI_SKIN_IDS).toHaveLength(6);
+    expect(HATARI_SKIN_IDS).toContain(DEFAULT_HATARI_SKIN_ID);
+    for (const id of HATARI_SKIN_IDS) {
+      expect(getCatalogItem(id)).toBeUndefined();
+      const item = getHatariSkin(id);
       expect(item?.style.wrap).toBeTruthy();
       expect(item?.style.visorText).toBe("Uwanja");
+      expect(liveryStyle(id)).toBe(item?.style);
     }
   });
 });

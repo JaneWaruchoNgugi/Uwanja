@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { createRng } from "@uwanja/game-sdk";
 import type { LiveryStyle } from "@uwanja/economy";
 import { displayFont, graffitiText, sprayArt } from "../environments/textures";
-import type { BodySpec } from "./bodies";
+import { doorRect, type BodySpec } from "./bodies";
 import { drawWrap, drawWrapHeadline, type WrapCanvas } from "./showroomWraps";
 
 /**
@@ -131,11 +131,12 @@ export function sideTexture(style: LiveryStyle, body: BodySpec, mirror: boolean,
   g.fillRect(0, Y(body.floor + 0.08) - 3, W, 6);
   g.strokeStyle = "rgba(0,0,0,0.35)";
   g.lineWidth = 3;
-  const door = body.kind === "van" ? [2.28, 3.32] : [6.02, 6.9];
+  const dr = doorRect(body);
+  const door = [dr.u0, dr.u1];
   for (const u of door) {
     g.beginPath();
-    g.moveTo(X(u), Y(body.floor + 0.05));
-    g.lineTo(X(u), Y(body.windows[0]!.v1 + 0.04));
+    g.moveTo(X(u), Y(dr.v0));
+    g.lineTo(X(u), Y(dr.v1));
     g.stroke();
   }
   g.fillStyle = "#1b1b1b";
@@ -732,6 +733,71 @@ export function windscreenStripTexture(style: LiveryStyle) {
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText(style.sideText, 256, 34, 480);
+  return texture(c);
+}
+
+/**
+ * What you see through the open sliding door: the step, the rows of seats in
+ * the livery's accent colour, a grab pole and the LED ceiling strip every
+ * nganya has. Drawn with the nose on the left, like the kerbside skin.
+ */
+export function doorwayTexture(style: LiveryStyle) {
+  const W = 256;
+  const H = 256;
+  const { c, g } = canvas(W, H);
+  const bg = g.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, "#15121c");
+  bg.addColorStop(0.55, "#0c0b10");
+  bg.addColorStop(1, "#050507");
+  g.fillStyle = bg;
+  g.fillRect(0, 0, W, H);
+  // Ceiling LED strip and its glow on the roof lining.
+  const glow = g.createLinearGradient(0, 0, 0, 70);
+  glow.addColorStop(0, style.glow);
+  glow.addColorStop(1, "rgba(0,0,0,0)");
+  g.globalAlpha = 0.55;
+  g.fillStyle = glow;
+  g.fillRect(0, 0, W, 70);
+  g.globalAlpha = 1;
+  g.fillStyle = style.glow;
+  g.fillRect(0, 6, W, 7);
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 8, W, 2);
+  // Far-side windows, tinted.
+  g.fillStyle = "rgba(90,110,150,0.35)";
+  g.fillRect(8, 30, W - 16, 52);
+  // Seat backs: two rows, the nearer one larger.
+  const seat = style.accents[0];
+  for (const [y, h, n] of [
+    [78, 70, 3],
+    [96, 96, 2],
+  ] as const) {
+    const w = (W - 20) / n;
+    for (let i = 0; i < n; i++) {
+      const x = 10 + i * w;
+      const grd = g.createLinearGradient(0, y, 0, y + h);
+      grd.addColorStop(0, shade(seat, 0.15));
+      grd.addColorStop(1, shade(seat, -0.55));
+      g.fillStyle = grd;
+      g.beginPath();
+      g.roundRect(x + 4, y, w - 8, h, 14);
+      g.fill();
+      g.fillStyle = "rgba(255,255,255,0.18)";
+      g.fillRect(x + 12, y + 8, w - 24, 4);
+    }
+  }
+  // Floor and the ribbed step.
+  g.fillStyle = "#1c1c22";
+  g.fillRect(0, 196, W, 30);
+  g.fillStyle = "#3a3d45";
+  g.fillRect(0, 226, W, H - 226);
+  g.fillStyle = "#c9ced6";
+  for (let x = 0; x < W; x += 10) g.fillRect(x, 230, 5, H - 234);
+  // Grab pole by the door edge, toward the nose.
+  g.fillStyle = "#dfe4ea";
+  g.fillRect(26, 14, 7, 212);
+  g.fillStyle = "rgba(255,255,255,0.6)";
+  g.fillRect(27, 14, 2, 212);
   return texture(c);
 }
 

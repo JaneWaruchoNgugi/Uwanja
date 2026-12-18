@@ -15,7 +15,8 @@ import { Landmarks } from "@/games/nganya-rush/environments/Landmarks";
 import { Greenery } from "@/games/nganya-rush/environments/Greenery";
 import { signTexture } from "@/games/nganya-rush/environments/textures";
 import { Matatu } from "@/games/nganya-rush/vehicles/Matatu";
-import { SHOWROOM_LIVERY_IDS } from "@uwanja/economy";
+import { bodyFor, doorRect } from "@/games/nganya-rush/vehicles/bodies";
+import { SHOWROOM_LIVERY_IDS, liveryStyle } from "@uwanja/economy";
 import { Vehicle } from "@/games/nganya-rush/traffic/Traffic";
 import { PAINT } from "@/games/nganya-rush/traffic/kinds";
 import { Person, randomLook, type PersonHandle, type PersonLook } from "@/games/nganya-rush/passengers/Person";
@@ -80,7 +81,7 @@ export function HatariScene({ round, drive, livery, quality, onEvent }: ScenePro
         <Director round={round} drive={drive} onEvent={onEvent} />
         <AutoMatatu drive={drive} livery={livery} />
         <TrafficCars drive={drive} quality={quality} />
-        <Stages drive={drive} round={round} />
+        <Stages drive={drive} round={round} livery={livery} />
         <Wreckage drive={drive} />
         <DirectorCamera drive={drive} />
         <PostFx quality={quality} />
@@ -122,10 +123,11 @@ function AutoMatatu({ drive, livery }: { drive: DriveState; livery: string }) {
     if (body.current) body.current.rotation.z = drive.mode === "wreck" ? Math.sin(drive.yaw * 3) * 0.05 : -drive.yaw * 0.12;
   });
   const telemetry = useMemo(() => () => matatuTelemetry(drive), [drive]);
+  const door = useMemo(() => () => drive.door, [drive]);
   return (
     <group ref={group}>
       <group ref={body}>
-        <Matatu livery={livery} telemetry={telemetry} player seed={7} />
+        <Matatu livery={livery} telemetry={telemetry} door={door} player seed={7} />
       </group>
     </group>
   );
@@ -170,19 +172,44 @@ interface CrowdMember {
   look: PersonLook;
   dx: number;
   dz: number;
+  /** Place in the boarding queue: nearest the door goes first. */
+  order: number;
+  phase: number;
+  waves: boolean;
 }
 
+/** Walking pace to the door, m/s, and the time to climb the step. */
+const WALK_SPEED = 1.5;
+const STEP_S = 0.55;
+
 /**
- * Stage shelters with people waiting. At the first stage they board while
- * bets are open; further on they hop in as the matatu pulls past.
+ * Stage shelters with people waiting. The matatu pulls up with its sliding
+ * door beside them, the door opens, and they queue to it and climb in one by
+ * one. At the first stage this happens while bets are open.
  */
-function Stages({ drive, round }: { drive: DriveState; round: HatariRound }) {
+function Stages({ drive, round, livery }: { drive: DriveState; round: HatariRound; livery: string }) {
   const signs = useMemo(() => STAGE_NAMES.map((n) => signTexture(n.toUpperCase(), { sub: "MATATU STAGE", bg: "#0c3b1f", border: "#ffc928" })), []);
   useEffect(() => () => signs.forEach((t) => t.dispose()), [signs]);
   const crowds = useMemo<CrowdMember[][]>(() => {
     const rng = createRng(9);
-    return drive.stages.map(() => Array.from({ length: MAX_CROWD }, (_, k) => ({ look: randomLook(rng), dx: (rng() - 0.5) * 1.2, dz: (k - MAX_CROWD / 2) * 0.8 + (rng() - 0.5) * 0.3 })));
+    return drive.stages.map(() => {
+      const group = Array.from({ length: MAX_CROWD }, (_, k) => ({
+        look: randomLook(rng),
+        dx: (rng() - 0.5) * 1.2,
+        dz: (k - MAX_CROWD / 2) * 0.8 + (rng() - 0.5) * 0.3,
+        order: 0,
+        phase: rng() * 40,
+        waves: rng() < 0.5,
+      }));
+      return group;
+    });
   }, [drive]);
+  // Where the door is on this matatu, from its body.
+  const doorAt = useMemo(() => {
+    const b = bodyFor(liveryStyle(livery).body);
+    const d = doorRect(b);
+    return { halfW: b.width / 2, z: b.length / 2 - (d.u0 + d.u1) / 2 };
+  }, [livery]);
   const slots = useRef<(THREE.Group | null)[]>([]);
   const people = useRef<(PersonHandle | null)[][]>(drive.stages.map(() => []));
   /** When each stage's group started walking to the door. */
@@ -194,6 +221,9 @@ function Stages({ drive, round }: { drive: DriveState; round: HatariRound }) {
   useFrame((state) => {
     const now = performance.now();
     const t = state.clock.elapsedTime;
+    // Kerbside door, from outside: where people queue, and where they end up inside.
+    const doorX = drive.x - doorAt.halfW;
+    const doorZ = -drive.d + doorAt.z;
     drive.stages.forEach((st, i) => {
       const slot = slots.current[i];
       if (!slot) return;
@@ -210,28 +240,54 @@ function Stages({ drive, round }: { drive: DriveState; round: HatariRound }) {
           m.needsUpdate = true;
         }
       }
+      // Queue order: whoever stands nearest the door goes first.
+      crowds[i]!
+        .slice(0, st.waiting)
+        .sort((a, b) => Math.abs(a.dz - doorAt.z) - Math.abs(b.dz - doorAt.z))
+        .forEach((m, k) => (m.order = k));
       if (st.boarded && boardingSince.current[i]! < 0) boardingSince.current[i] = now;
 
-      const door = { x: drive.x - 1.25, z: -drive.d - 0.6 };
-      // The first stage boards across the betting countdown, one by one.
-      const firstStageBoarding = i === 0 && round.phase === "betting" && drive.mode === "parked";
-      const betting01 = firstStageBoarding ? 1 - Math.max(0, round.bettingEnds - now) / HATARI.bettingMs : 0;
+      const near = st.d - drive.d;
+      const inRange = near > -60 && near < 220;
+      // The first stage boards across the betting countdown.
+      const firstStageBoarding = i === 0 && drive.mode === "parked";
+      let base = -1;
+      let gap = 620;
+      if (firstStageBoarding && round.phase === "betting") {
+        base = round.bettingEnds - HATARI.bettingMs + 700;
+        gap = Math.max(450, (HATARI.bettingMs - 3800) / Math.max(1, st.waiting - 1));
+      } else if (!firstStageBoarding && st.boarded && boardingSince.current[i]! >= 0) base = boardingSince.current[i]! + 450;
+      // People still outside when the matatu moves off are left behind out of shot.
+      const left = st.boarded && (i === 0 ? drive.mode !== "parked" : Math.abs(st.d - drive.d) > 2.5);
+
       people.current[i]!.forEach((p, k) => {
         if (!p?.group) return;
         const m = crowds[i]![k]!;
-        const visible = k < st.waiting;
         const home = { x: DRIVE.stageX + m.dx, z: -st.d + m.dz };
-        let walk = 0;
-        if (firstStageBoarding) walk = Math.min(1, Math.max(0, betting01 * (st.waiting + 1) - k));
-        else if (st.boarded) walk = boardingSince.current[i]! < 0 ? 0 : Math.min(1, (now - boardingSince.current[i]!) / 450);
-        const gone = walk >= 1 || (i === 0 && drive.mode !== "parked" && st.boarded);
-        p.group.visible = visible && !gone;
+        p.group.visible = inRange && k < st.waiting && !left;
         if (!p.group.visible) return;
-        p.group.position.set(home.x + (door.x - home.x) * walk, 0, home.z + (door.z - home.z) * walk);
-        p.group.rotation.y = walk > 0 ? Math.atan2(door.x - home.x, door.z - home.z) : Math.PI / 2;
-        // Wave at the approaching matatu, then walk.
-        const near = Math.abs(st.d - drive.d) < 90;
-        p.pose(t * 7 + k, walk > 0 && walk < 1 ? 1 : 0, walk === 0 && near ? 1 : 0);
+        const sinceStart = base < 0 ? -1 : (now - (base + m.order * gap)) / 1000;
+        const ax = doorX - 0.45;
+        const dist = Math.hypot(ax - home.x, doorZ - home.z);
+        const walkS = dist / WALK_SPEED;
+        if (sinceStart < 0) {
+          // Waiting: some wave at the matatu as it comes in.
+          p.group.position.set(home.x, 0, home.z);
+          p.group.rotation.y = Math.PI / 2;
+          const wave = m.waves && Math.abs(near) < 90 && !st.boarded && drive.door < 0.5 ? 1 : 0;
+          p.pose(t * 7 + m.phase, 0, wave);
+        } else if (sinceStart < walkS) {
+          const k01 = sinceStart / walkS;
+          p.group.position.set(home.x + (ax - home.x) * k01, 0, home.z + (doorZ - home.z) * k01);
+          p.group.rotation.y = Math.atan2(ax - home.x, doorZ - home.z);
+          p.pose(sinceStart * WALK_SPEED * 4.2 + m.phase, Math.min(1, sinceStart * 4, (walkS - sinceStart) * 5 + 0.4), 0);
+        } else if (sinceStart < walkS + STEP_S) {
+          // Up the step and in through the door.
+          const k01 = (sinceStart - walkS) / STEP_S;
+          p.group.position.set(ax + k01 * 1.0, Math.min(1, k01 * 2) * 0.36, doorZ);
+          p.group.rotation.y = Math.PI / 2;
+          p.pose(sinceStart * WALK_SPEED * 4.2 + m.phase, 0.7, 0);
+        } else p.group.visible = false;
       });
     });
   });

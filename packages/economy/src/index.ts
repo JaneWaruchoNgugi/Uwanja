@@ -236,6 +236,15 @@ export const CATALOG: CatalogItem[] = [
       tagline: "Umoja · Kencom · Rongai",
     },
   },
+];
+
+/**
+ * Hatari's own matatu skins, from the Matatu Skins Showroom design. They are
+ * kept apart from the Nganya Rush garage: they are not in the catalogue, can't
+ * be bought in the shop, and are picked inside Hatari, where all of them are
+ * free while the game runs on demo KSh. `price` is what they would cost later.
+ */
+export const HATARI_SKINS: CatalogItem[] = [
   {
     itemId: "livery-kenyan-royal",
     category: "liveries",
@@ -361,22 +370,25 @@ export const CATALOG: CatalogItem[] = [
   },
 ];
 
-/** The six showroom skins, in the order of the Matatu Skins design. */
-export const SHOWROOM_LIVERY_IDS = [
-  "livery-kenyan-royal",
-  "livery-lion-pride",
-  "livery-kenya-flag",
-  "livery-safari-vibes",
-  "livery-benga-express",
-  "livery-mtaani-style",
-] as const;
+/** Hatari's skins, in the order of the Matatu Skins design. */
+export const HATARI_SKIN_IDS = HATARI_SKINS.map((i) => i.itemId);
+/** @deprecated Use HATARI_SKIN_IDS. */
+export const SHOWROOM_LIVERY_IDS = HATARI_SKIN_IDS;
+export const DEFAULT_HATARI_SKIN_ID = "livery-kenyan-royal";
 
+export function getHatariSkin(itemId: string): CatalogItem | undefined {
+  return HATARI_SKINS.find((i) => i.itemId === itemId);
+}
+
+/** A Nganya Rush item from the shop catalogue. Hatari skins are not in it. */
 export function getCatalogItem(itemId: string): CatalogItem | undefined {
   return CATALOG.find((i) => i.itemId === itemId);
 }
 
+/** The look of any matatu, Nganya Rush livery or Hatari skin. */
 export function liveryStyle(itemId: string | undefined): LiveryStyle {
-  return (getCatalogItem(itemId ?? DEFAULT_LIVERY_ID) ?? CATALOG[0]!).style;
+  const id = itemId ?? DEFAULT_LIVERY_ID;
+  return (getCatalogItem(id) ?? getHatariSkin(id) ?? CATALOG[0]!).style;
 }
 
 export interface GemPack {
