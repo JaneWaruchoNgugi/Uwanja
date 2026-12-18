@@ -1,0 +1,61 @@
+# Deploys the Firestore, Realtime Database and (optionally) Storage security
+# rules and Firestore indexes to the live Firebase project.
+#
+# Run it by hand: GitHub › Actions › "Deploy Firebase rules" › Run workflow.
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the whole service-account
+# JSON file (Firebase Console › Project settings › Service accounts › Generate
+# new private key). See docs/DEPLOYMENT.md.
+name: Deploy Firebase rules
+
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "What to deploy (storage needs a Cloud Storage bucket, which requires the Blaze plan)"
+        type: choice
+        default: firestore:rules,firestore:indexes,database
+        options:
+          - firestore:rules,firestore:indexes,database
+          - firestore:rules,firestore:indexes,database,storage
+          - firestore:rules,firestore:indexes
+          - database
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-firebase-rules
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FIREBASE_PROJECT: uwanja-740c3
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write service-account credentials
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Add the FIREBASE_SERVICE_ACCOUNT repository secret first (Settings › Secrets and variables › Actions)."
+            exit 1
+          fi
+          umask 077
+          printf '%s' "$SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
+
+      - name: Deploy
+        working-directory: firebase
+        run: npx --yes firebase-tools@16 deploy --non-interactive --project "$FIREBASE_PROJECT" --only "${{ inputs.targets }}"
+
+      - name: Remove credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/sa.json"

@@ -9,6 +9,12 @@
    ```bash
    cd firebase && npx firebase deploy --only firestore:rules,firestore:indexes,database,storage --project uwanja-740c3
    ```
+   Or without a local Firebase login: add the repository secret
+   `FIREBASE_SERVICE_ACCOUNT` (the whole service-account JSON file) under GitHub →
+   Settings → Secrets and variables → Actions, then run **Actions → Deploy Firebase
+   rules → Run workflow**. If it fails with a permission error, give that service
+   account the **Firebase Admin** role in Google Cloud IAM. Storage rules need a
+   Cloud Storage bucket, which new projects only get on the Blaze plan.
 3. **TTL policies** (Firestore → TTL): add `expiresAt` on the `rateLimits` and
    `rewardCaps` collection groups so old counters are deleted automatically.
 4. **App Check**: register the web app with reCAPTCHA Enterprise, put the site key
